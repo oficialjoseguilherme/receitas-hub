@@ -1,3 +1,20 @@
 from django.db import models
 
-# Create your models here.
+class Receita(models.Model):
+
+    class Dificuldade(models.TextChoices):
+        FACIL = "FACIL", "Fácil"
+        MEDIA = "MEDIA", "Média"
+        DIFICIL = "DIFICIL", "Difícil"
+
+    titulo = models.CharField(max_length=128)
+    ingredientes = models.TextField()
+    modo_preparo = models.TextField()
+    tempo_preparo_min = models.PositiveSmallIntegerField()
+    porcoes = models.PositiveSmallIntegerField()
+    dificuldade = models.CharField(
+        max_length=16,
+        choices=Dificuldade.choices,
+        default=Dificuldade.FACIL
+    )
+    curtidas = models.PositiveBigIntegerField(default=0)
