@@ -18,3 +18,10 @@ class Receita(models.Model):
         default=Dificuldade.FACIL
     )
     curtidas = models.PositiveBigIntegerField(default=0)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-criado_em", "titulo"]
+
+    def __str__(self):
+        return str(self.titulo)
