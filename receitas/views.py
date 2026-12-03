@@ -1,6 +1,6 @@
 from rest_framework import viewsets
 from rest_framework.exceptions import ValidationError
-from rest_framework.decorators import action
+from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
 from django.db.models import F
 from .models import Receita
@@ -69,3 +69,16 @@ class ReceitaViewSet(viewsets.ModelViewSet):
             'id': receita.id,
             'curtidas': receita.curtidas
         })
+    
+ # Retorna um resumo das receitas cadastradas
+@api_view(['GET'])
+def resumo_receitas(request):
+    receitas = Receita.objects.all()
+
+    return Response({
+        'total_receitas': receitas.count(),
+        'total_curtidas': sum(r.curtidas for r in receitas),
+        'receitas_faceis': receitas.filter(dificuldade='FACIL').count(),
+        'receitas_medias': receitas.filter(dificuldade='MEDIA').count(),
+        'receitas_dificeis': receitas.filter(dificuldade='DIFICIL').count()
+    })
