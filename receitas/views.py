@@ -1,10 +1,13 @@
 from rest_framework import viewsets
 from rest_framework.exceptions import ValidationError
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from django.db.models import F
 from .models import Receita
 from .serializers import ReceitaSerializer
 
 
-# É responsavel pelas operações de CRUD das receitas
+# É responsável pelas operações de CRUD das receitas
 class ReceitaViewSet(viewsets.ModelViewSet):
     queryset = Receita.objects.all()
     serializer_class = ReceitaSerializer
@@ -50,3 +53,19 @@ class ReceitaViewSet(viewsets.ModelViewSet):
             )
 
         return queryset
+
+    # Adiciona uma curtida à receita
+    @action(detail=True, methods=['post'])
+    def curtir(self, request, pk=None):
+        receita = self.get_object()
+
+        Receita.objects.filter(pk=receita.pk).update(
+            curtidas=F('curtidas') + 1
+        )
+
+        receita.refresh_from_db()
+
+        return Response({
+            'id': receita.id,
+            'curtidas': receita.curtidas
+        })
