@@ -59,6 +59,12 @@ class ReceitaViewSet(viewsets.ModelViewSet):
     def curtir(self, request, pk=None):
         receita = self.get_object()
 
+        # Impede a alteração manual da quantidade de curtidas
+        if request.data:
+            raise ValidationError({
+                'detail': 'A ação de curtir não aceita dados. Cada solicitação adiciona apenas uma curtida.'
+            })
+
         Receita.objects.filter(pk=receita.pk).update(
             curtidas=F('curtidas') + 1
         )
