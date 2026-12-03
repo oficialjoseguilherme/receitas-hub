@@ -1,3 +1,90 @@
-from django.shortcuts import render
+from rest_framework import viewsets
+from rest_framework.exceptions import ValidationError
+from rest_framework.decorators import action, api_view
+from rest_framework.response import Response
+from django.db.models import F
+from .models import Receita
+from .serializers import ReceitaSerializer
 
-# Create your views here.
+
+# É responsável pelas operações de CRUD das receitas
+class ReceitaViewSet(viewsets.ModelViewSet):
+    queryset = Receita.objects.all()
+    serializer_class = ReceitaSerializer
+
+    # Filtra as receitas por dificuldade e tempo de preparo
+    def get_queryset(self):
+        queryset = super().get_queryset()
+
+        # Vai aplicar os filtros somente na listagem
+        if self.action != 'list':
+            return queryset
+
+        dificuldade = self.request.query_params.get('dificuldade')
+        tempo_max = self.request.query_params.get('tempo_max')
+
+        # Filtro por dificuldade
+        if dificuldade is not None:
+            dificuldade = dificuldade.upper()
+
+            if dificuldade not in Receita.Dificuldade.values:
+                raise ValidationError({
+                    'dificuldade': 'Informe facil, media ou dificil.'
+                })
+
+            queryset = queryset.filter(dificuldade=dificuldade)
+
+        # Filtro por tempo máximo de preparo
+        if tempo_max is not None:
+            try:
+                tempo_max = int(tempo_max)
+            except ValueError:
+                raise ValidationError({
+                    'tempo_max': 'Informe um número inteiro.'
+                })
+
+            if tempo_max <= 0:
+                raise ValidationError({
+                    'tempo_max': 'O tempo máximo deve ser maior que zero.'
+                })
+
+            queryset = queryset.filter(
+                tempo_preparo_min__lte=tempo_max
+            )
+
+        return queryset
+
+    # Adiciona uma curtida à receita
+    @action(detail=True, methods=['post'])
+    def curtir(self, request, pk=None):
+        receita = self.get_object()
+
+        # Impede a alteração manual da quantidade de curtidas
+        if request.data:
+            raise ValidationError({
+                'detail': 'A ação de curtir não aceita dados. Cada solicitação adiciona apenas uma curtida.'
+            })
+
+        Receita.objects.filter(pk=receita.pk).update(
+            curtidas=F('curtidas') + 1
+        )
+
+        receita.refresh_from_db()
+
+        return Response({
+            'id': receita.id,
+            'curtidas': receita.curtidas
+        })
+    
+ # Retorna um resumo das receitas cadastradas
+@api_view(['GET'])
+def resumo_receitas(request):
+    receitas = Receita.objects.all()
+
+    return Response({
+        'total_receitas': receitas.count(),
+        'total_curtidas': sum(r.curtidas for r in receitas),
+        'receitas_faceis': receitas.filter(dificuldade='FACIL').count(),
+        'receitas_medias': receitas.filter(dificuldade='MEDIA').count(),
+        'receitas_dificeis': receitas.filter(dificuldade='DIFICIL').count()
+    })
