@@ -16,6 +16,7 @@ class ReceitaSerializer(serializers.ModelSerializer):
             'porcoes',
             'dificuldade',
             'curtidas',
+            'criado_em',
         ]
         #aqui as curtidas serão alterados pela rota de curtir
         read_only_fields = ['id', 'curtidas'] 
