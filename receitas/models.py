@@ -19,6 +19,7 @@ class Receita(models.Model):
     )
     curtidas = models.PositiveBigIntegerField(default=0)
     criado_em = models.DateTimeField(auto_now_add=True)
+    eh_vegetariano = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["-criado_em", "titulo"]
