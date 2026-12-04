@@ -1,6 +1,6 @@
 # Livro de Receitas - Grupo 33
 
-Um grupo de entusiastas gastronômicos estavam a procura de um meio organizado e eficiente para compartilhar receitas culinárias, então contrataram desenvolvedores para criar um sistema que atendesse esta demanda. **Receitas-Hub** é uma API que soluciona esta situação ao possibilitar cadastrar, consultar, editar e remover receitas, assim também como filtrá-las por dificuldade e tempo de preparo, e "curtir" as receitas favoritas. Cada receita guarda ingredientes, modo de preparo, porções e se é vegetariana.
+Um grupo de entusiastas gastronômicos estavam a procura de um meio organizado e eficiente para compartilhar receitas culinárias, então contrataram desenvolvedores para criar um sistema que atendesse esta demanda. **Receitas-Hub** é uma API que soluciona esta situação ao possibilitar cadastrar, consultar, editar e remover receitas, assim como filtrá-las por dificuldade e tempo de preparo, e "curtir" as receitas favoritas. Cada receita guarda ingredientes, modo de preparo, porções e se é vegetariana.
 
 ## Requisitos e instalação
 
@@ -315,6 +315,29 @@ curl -X POST http://127.0.0.1:8000/api/receitas/1/curtir/ \
   "detail": "No Receita matches the given query."
 }
 ```
+
+
+## Coleção de Testes
+### Teste do verbo GET /api/receitas/
+![teste_get](testes/teste_get.jpeg)
+
+### Teste do verbo POST /api/receitas/
+![teste_post](testes/teste_post.jpeg)
+
+### Teste do verbo GET /api/receitas/<id>/
+![teste_get_id](testes/teste_get_id.jpeg)
+
+### Teste do verbo PUT /api/receitas/<id>/
+![teste_put](testes/teste_put.jpeg)
+
+### Teste do verbo PATCH /api/receitas/<id>/
+![teste_patch](testes/teste_patch.jpeg)
+
+### Teste do verbo DELETE /api/receitas/<id>/
+![teste_delete](testes/teste_delete.jpeg)
+
+## Teste do POST /api/receitas/<id>/curtir/
+![teste_post_curtir](testes/teste_post_curtir.jpeg)
 
 ## Integrantes
 
