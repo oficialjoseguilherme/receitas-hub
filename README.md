@@ -58,7 +58,27 @@ Exemplo: `/api/receitas/?dificuldade=facil&tempo_max=30`
 
 ## Exemplos de requisição e resposta
 
+## Coleção de Testes
+### Teste do verbo GET /api/receitas/
+![teste_get](testes/teste_get.jpeg)
 
+### Teste do verbo POST /api/receitas/
+![teste_post](testes/teste_post.jpeg)
+
+### Teste do verbo GET /api/receitas/<id>/
+![teste_get_id](testes/teste_get_id.jpeg)
+
+### Teste do verbo PUT /api/receitas/<id>/
+![teste_put](testes/teste_put.jpeg)
+
+### Teste do verbo PATCH /api/receitas/<id>/
+![teste_patch](testes/teste_patch.jpeg)
+
+### Teste do verbo DELETE /api/receitas/<id>/
+![teste_delete](testes/teste_delete.jpeg)
+
+## Teste do POST /api/receitas/<id>/curtir/
+![teste_post_curtir](testes/teste_post_curtir.jpeg)
 
 ## Integrantes
 
