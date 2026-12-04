@@ -29,6 +29,16 @@ source .venv/bin/activate      # Linux
 # Instalar os requerimentos do projeto
 pip install -r requirements.txt
 
+# Criar as tabelas do banco de dados
+python manage.py migrate
+
+```
+
+## Execução
+
+```bash
+# Iniciar o servidor de desenvolvimento
+python manage.py runserver
 ```
 
 ## Endpoints
