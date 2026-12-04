@@ -1,44 +1,37 @@
-# receitas-hub
+# Livro de Receitas - Grupo 33
 
-Receitas-Hub é uma API que possibilita a criação de uma **comunidade com o fim de compartillhar receitas culinárias**. 
+Receitas-Hub é uma API que possibilita a criação de uma **comunidade com o fim de compartillhar receitas culinárias**.
+
+Uma comunidade de pessoas que gostam de cozinhar precisa de um lugar para compartilhar receitas. Esta API permite cadastrar, consultar, editar e remover
+receitas, filtrá-las por dificuldade e tempo de preparo, e "curtir" as receitas favoritas. Cada receita guarda ingredientes, modo de preparo,
+porções e se é vegetariana.
 
 ## Requerimentos e instalação
 
 - `Python 3.<X>+`
-- `asgiref` 3.13.0
-- `Django` 6.1.3
-- `djangorestframework` 3.18.3
-- `sqlparse` 0.6.1
-- `tzdata` 2026.6
 
 Para instalar Receitas-Hub, execute:
 
 ```bash 
+# Criar uma cópia local do repositório
 git clone https://github.com/oficialjoseguilherme/receitas-hub.git
-```
 
-Após clonar o repositório, mude para o diretório do projeto com `cd receitas-hub` e crie o ambiente virtual com o comando
+# Mudar para o diretório do projeto
+cd receitas-hub
 
-```bash
-python -m venv venv 
-```
+# Cria um ambiente virtual
+python -m venv venv  
 
-Então, ative o ambiente virtual com
-
-```bash
+# Ativar o ambiente virtual
 source .venv/bin/activate      # Linux
 .venv\Scripts\activate         # Windows
-```
 
-e instale os requerimentos com
-
-```bash
+# Instalar os requerimentos do projeto
 pip install -r requirements.txt
+
 ```
 
-
-
-## Endpoints [PLACEHOLDER]
+## Endpoints
 
 | Verbo  | Rota                          | Descrição                                   | Status                |
 |--------|-------------------------------|---------------------------------------------|-----------------------|
