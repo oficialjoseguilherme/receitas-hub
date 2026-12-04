@@ -1,6 +1,6 @@
 # Livro de Receitas - Grupo 33
 
-Receitas-Hub é uma API que possibilita a criação de uma **comunidade com o fim de compartilhar receitas culinárias**. Esta API permite cadastrar, consultar, editar e remover receitas, filtrá-las por dificuldade e tempo de preparo, e "curtir" as receitas favoritas. Cada receita guarda ingredientes, modo de preparo, porções e se é vegetariana.
+Um grupo de entusiastas gastronômicos estavam a procura de um meio organizado e eficiente para compartilhar receitas culinárias, então contrataram desenvolvedores para criar um sistema que atendesse esta demanda. **Receitas-Hub** é uma API que soluciona esta situação ao possibilitar cadastrar, consultar, editar e remover receitas, assim como filtrá-las por dificuldade e tempo de preparo, e "curtir" as receitas favoritas. Cada receita guarda ingredientes, modo de preparo, porções e se é vegetariana.
 
 ## Requisitos e instalação
 
@@ -57,6 +57,265 @@ Exemplo: `/api/receitas/?dificuldade=facil&tempo_max=30`
 **Validações:** `tempo_preparo_min` deve ser maior que 0; `porcoes` deve estar entre 1 e 50.
 
 ## Exemplos de requisição e resposta
+
+### POST `/api/receitas/`: criar
+
+**Requisição**
+```bash
+curl -X POST http://127.0.0.1:8000/api/receitas/ \
+  -H "Content-Type: application/json" \
+  -d '{"titulo": "Bolo de cenoura", "ingredientes": "cenoura, ovos, farinha", "modo_preparo": "Bata e asse.", "tempo_preparo_min": 60, "porcoes": 8, "dificuldade": "FACIL"}'
+```
+
+**Resposta (201 Created)**
+```json
+{
+  "id": 1,
+  "titulo": "Bolo de cenoura",
+  "ingredientes": "cenoura, ovos, farinha",
+  "modo_preparo": "Bata e asse.",
+  "tempo_preparo_min": 60,
+  "porcoes": 8,
+  "dificuldade": "FACIL",
+  "curtidas": 0,
+  "criado_em": "2026-12-04T09:51:43.469974-03:00",
+  "eh_vegetariano": false
+}
+```
+
+### GET `/api/receitas/`: listar
+
+**Requisição**
+```bash
+curl http://127.0.0.1:8000/api/receitas/
+```
+
+**Resposta (200 OK)**
+```json
+[
+  {
+    "id": 1,
+    "titulo": "Bolo de cenoura",
+    "ingredientes": "cenoura, ovos, farinha",
+    "modo_preparo": "Bata e asse.",
+    "tempo_preparo_min": 60,
+    "porcoes": 8,
+    "dificuldade": "FACIL",
+    "curtidas": 0,
+    "criado_em": "2026-12-04T09:51:43.469974-03:00",
+    "eh_vegetariano": false
+  }
+]
+```
+
+### GET `/api/receitas/?dificuldade=facil&tempo_max=60`: listar com filtros
+
+**Requisição**
+```bash
+curl "http://127.0.0.1:8000/api/receitas/?dificuldade=facil&tempo_max=60"
+```
+
+**Resposta (200 OK)**
+```json
+[
+  {
+    "id": 1,
+    "titulo": "Bolo de cenoura",
+    "ingredientes": "cenoura, ovos, farinha",
+    "modo_preparo": "Bata e asse.",
+    "tempo_preparo_min": 60,
+    "porcoes": 8,
+    "dificuldade": "FACIL",
+    "curtidas": 0,
+    "criado_em": "2026-12-04T09:51:43.469974-03:00",
+    "eh_vegetariano": false
+  }
+]
+```
+
+### GET `/api/receitas/{id}/`: detalhar
+
+**Requisição**
+```bash
+curl http://127.0.0.1:8000/api/receitas/1/
+```
+
+**Resposta (200 OK)**
+```json
+{
+  "id": 1,
+  "titulo": "Bolo de cenoura",
+  "ingredientes": "cenoura, ovos, farinha",
+  "modo_preparo": "Bata e asse.",
+  "tempo_preparo_min": 60,
+  "porcoes": 8,
+  "dificuldade": "FACIL",
+  "curtidas": 0,
+  "criado_em": "2026-12-04T09:51:43.469974-03:00",
+  "eh_vegetariano": false
+}
+```
+
+### PUT `/api/receitas/{id}/`: atualizar todos os campos
+
+**Requisição**
+```bash
+curl -X PUT http://127.0.0.1:8000/api/receitas/1/ \
+  -H "Content-Type: application/json" \
+  -d '{"titulo": "Bolo de cenoura com cobertura", "ingredientes": "cenoura, ovos, farinha, chocolate", "modo_preparo": "Bata, asse e cubra.", "tempo_preparo_min": 70, "porcoes": 10, "dificuldade": "MEDIA", "eh_vegetariano": true}'
+```
+
+**Resposta (200 OK)**
+```json
+{
+  "id": 1,
+  "titulo": "Bolo de cenoura com cobertura",
+  "ingredientes": "cenoura, ovos, farinha, chocolate",
+  "modo_preparo": "Bata, asse e cubra.",
+  "tempo_preparo_min": 70,
+  "porcoes": 10,
+  "dificuldade": "MEDIA",
+  "curtidas": 0,
+  "criado_em": "2026-12-04T09:51:43.469974-03:00",
+  "eh_vegetariano": true
+}
+```
+
+### PATCH `/api/receitas/{id}/`: atualizar parcialmente
+
+**Requisição**
+```bash
+curl -X PATCH http://127.0.0.1:8000/api/receitas/1/ \
+  -H "Content-Type: application/json" \
+  -d '{"porcoes": 12}'
+```
+
+**Resposta (200 OK)**
+```json
+{
+  "id": 1,
+  "titulo": "Bolo de cenoura com cobertura",
+  "ingredientes": "cenoura, ovos, farinha, chocolate",
+  "modo_preparo": "Bata, asse e cubra.",
+  "tempo_preparo_min": 70,
+  "porcoes": 12,
+  "dificuldade": "MEDIA",
+  "curtidas": 0,
+  "criado_em": "2026-12-04T09:51:43.469974-03:00",
+  "eh_vegetariano": true
+}
+```
+
+### POST `/api/receitas/{id}/curtir/`: curtir
+
+A requisição **não deve ter corpo**. Cada chamada soma 1 em `curtidas`.
+
+**Requisição**
+```bash
+curl -X POST http://127.0.0.1:8000/api/receitas/1/curtir/
+```
+
+**Resposta (200 OK)**
+```json
+{
+  "id": 1,
+  "curtidas": 1
+}
+```
+
+### GET `/api/receitas/resumo/`: resumo
+
+**Requisição**
+```bash
+curl http://127.0.0.1:8000/api/receitas/resumo/
+```
+
+**Resposta (200 OK)**
+```json
+{
+  "total_receitas": 1,
+  "total_curtidas": 1,
+  "receitas_faceis": 0,
+  "receitas_medias": 1,
+  "receitas_dificeis": 0
+}
+```
+
+### DELETE `/api/receitas/{id}/`: remover
+
+**Requisição**
+```bash
+curl -X DELETE http://127.0.0.1:8000/api/receitas/1/
+```
+
+**Resposta (204 No Content):** sem corpo.
+
+## Exemplos de erro
+
+### 400: validação dos campos (POST, PUT e PATCH)
+
+**Requisição**
+```bash
+curl -X POST http://127.0.0.1:8000/api/receitas/ \
+  -H "Content-Type: application/json" \
+  -d '{"titulo": "Teste", "ingredientes": "x", "modo_preparo": "x", "tempo_preparo_min": 0, "porcoes": 100}'
+```
+
+**Resposta (400 Bad Request)**
+```json
+{
+  "tempo_preparo_min": ["O tempo de preparo deve ser maior que zero."],
+  "porcoes": ["A quantidade de porções deve estar entre 1 e 50."]
+}
+```
+
+### 400: filtro inválido (GET `/api/receitas/`)
+
+**Requisição:** `GET /api/receitas/?dificuldade=xyz`
+
+**Resposta (400 Bad Request)**
+```json
+{
+  "dificuldade": "Informe facil, media ou dificil."
+}
+```
+
+**Requisição:** `GET /api/receitas/?tempo_max=abc`
+
+**Resposta (400 Bad Request)**
+```json
+{
+  "tempo_max": "Informe um número inteiro."
+}
+```
+
+### 400: curtir com corpo
+
+**Requisição**
+```bash
+curl -X POST http://127.0.0.1:8000/api/receitas/1/curtir/ \
+  -H "Content-Type: application/json" \
+  -d '{"curtidas": 99}'
+```
+
+**Resposta (400 Bad Request)**
+```json
+{
+  "detail": "A ação de curtir não aceita dados. Cada solicitação adiciona apenas uma curtida."
+}
+```
+
+### 404: receita inexistente
+
+**Requisição:** `GET /api/receitas/99999/`
+
+**Resposta (404 Not Found)**
+```json
+{
+  "detail": "No Receita matches the given query."
+}
+```
+
 
 ## Coleção de Testes
 ### Teste do verbo GET /api/receitas/
