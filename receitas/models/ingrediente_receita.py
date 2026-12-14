@@ -25,3 +25,8 @@ class Ingrediente_Receita(models.Model):
                 name="unico_ingrediente_por_receita"
             )
         ]
+
+        ordering = ["receita", "ingrediente"]
+
+    def __str__(self):
+        return f"{self.receita.titulo}: {self.ingrediente.nome}"
