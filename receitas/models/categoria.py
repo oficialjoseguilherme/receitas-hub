@@ -11,3 +11,6 @@ class Categoria(models.Model):
 
     class Meta:
         ordering = ["ordem_exibicao", "nome"]
+
+    def __str__(self):
+        return str(self.nome)

@@ -15,3 +15,9 @@ class Ingrediente(models.Model):
         null=True
     )   
     eh_alergenico = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['nome']
+
+    def __str__(self):
+        return str(self.nome)
