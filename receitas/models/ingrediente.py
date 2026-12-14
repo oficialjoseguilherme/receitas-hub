@@ -1,15 +1,7 @@
 from django.db import models
+from .unidade_padrao import Unidade_Padrao
 
 class Ingrediente(models.Model):
-
-    class Unidade_Padrao(models.TextChoices):
-        GRAMA = "GRAMA", "g"
-        MILILITRO = "MILILITRO", "ml"
-        UNIDADE = "UNIDADE", "un"
-        XICARA = "XICARA", "xícara"
-        COLHER = "COLHER", "colher"
-
-    
     nome = models.CharField(max_length=80, unique=True)
     unidade_padrao = models.CharField(
         max_length=32,
