@@ -1,5 +1,6 @@
 from django.db import models
 from .autor import Autor
+from .ingrediente import Ingrediente
 
 class Receita(models.Model):
 
@@ -14,7 +15,11 @@ class Receita(models.Model):
         related_name="receitas"
     )
     titulo = models.CharField(max_length=128)
-    ingredientes = models.TextField()
+    ingredientes = models.ManyToManyField(
+        Ingrediente,
+        through="Ingrediente_Receita",
+        related_name="receitas"
+    )
     modo_preparo = models.TextField()
     tempo_preparo_min = models.PositiveSmallIntegerField()
     porcoes = models.PositiveSmallIntegerField()

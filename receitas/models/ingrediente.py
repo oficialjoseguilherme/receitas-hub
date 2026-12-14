@@ -8,5 +8,10 @@ class Ingrediente(models.Model):
         choices=Unidade_Padrao.choices,
         default=Unidade_Padrao.GRAMA
     )
-    calorias_por_100g = models.DecimalField(max_digits=6, decimal_places=1)
+    calorias_por_100g = models.DecimalField(
+        max_digits=6, 
+        decimal_places=1,
+        blank=True,
+        null=True
+    )   
     eh_alergenico = models.BooleanField(default=False)
