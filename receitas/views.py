@@ -4,7 +4,15 @@ from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
 from django.db.models import F
 from .models import Receita
-from .serializers import ReceitaSerializer
+from .models.autor import Autor
+from .models.categoria import Categoria
+from .models.ingrediente import Ingrediente
+from .serializers import (
+    ReceitaSerializer,
+    AutorSerializer,
+    CategoriaSerializer,
+    IngredienteSerializer
+)
 
 
 # É responsável pelas operações de CRUD das receitas
@@ -88,3 +96,19 @@ def resumo_receitas(request):
         'receitas_medias': receitas.filter(dificuldade='MEDIA').count(),
         'receitas_dificeis': receitas.filter(dificuldade='DIFICIL').count()
     })
+# Faz operações de CRUD dos autores
+class AutorViewSet(viewsets.ModelViewSet):
+    queryset = Autor.objects.all()
+    serializer_class = AutorSerializer
+
+
+# operações de CRUD das categorias
+class CategoriaViewSet(viewsets.ModelViewSet):
+    queryset = Categoria.objects.all()
+    serializer_class = CategoriaSerializer
+
+
+# operações de CRUD dos ingredientes
+class IngredienteViewSet(viewsets.ModelViewSet):
+    queryset = Ingrediente.objects.all()
+    serializer_class = IngredienteSerializer
