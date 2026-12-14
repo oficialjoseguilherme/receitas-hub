@@ -1,5 +1,8 @@
 from rest_framework import serializers
 from .models import Receita
+from .models.autor import Autor
+from .models.categoria import Categoria
+from .models.ingrediente import Ingrediente
 
 
 class ReceitaSerializer(serializers.ModelSerializer):
@@ -37,3 +40,44 @@ class ReceitaSerializer(serializers.ModelSerializer):
                 "A quantidade de porções deve estar entre 1 e 50."
             )
         return value
+
+    #responsável pelos dados dos autores
+class AutorSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Autor
+        fields = [
+            'id',
+            'nome',
+            'email',
+            'biografia',
+            'data_cadastro',
+        ]
+        read_only_fields = ['id', 'data_cadastro']
+
+
+# Responsável pelos dados das categorias
+class CategoriaSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Categoria
+        fields = [
+            'id',
+            'nome',
+            'descricao',
+            'ativa',
+            'ordem_exibicao',
+        ]
+        read_only_fields = ['id']
+
+
+# dados dos ingredientes
+class IngredienteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Ingrediente
+        fields = [
+            'id',
+            'nome',
+            'unidade_padrao',
+            'calorias_por_100g',
+            'eh_alergenico',
+        ]
+        read_only_fields = ['id']
