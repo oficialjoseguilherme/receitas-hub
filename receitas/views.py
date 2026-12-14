@@ -30,6 +30,9 @@ class ReceitaViewSet(viewsets.ModelViewSet):
 
         dificuldade = self.request.query_params.get('dificuldade')
         tempo_max = self.request.query_params.get('tempo_max')
+        categoria = self.request.query_params.get('categoria')
+        autor = self.request.query_params.get('autor')
+        ingrediente = self.request.query_params.get('ingrediente')
 
         # Filtro por dificuldade
         if dificuldade is not None:
@@ -59,6 +62,40 @@ class ReceitaViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(
                 tempo_preparo_min__lte=tempo_max
             )
+                    # Filtro por categoria
+        if categoria is not None:
+            try:
+                categoria = int(categoria)
+            except ValueError:
+                raise ValidationError({
+                    'categoria': 'Informe um ID inteiro.'
+                })
+
+            queryset = queryset.filter(categoria_id=categoria)
+
+        # Filtro por autor
+        if autor is not None:
+            try:
+                autor = int(autor)
+            except ValueError:
+                raise ValidationError({
+                    'autor': 'Informe um ID inteiro.'
+                })
+
+            queryset = queryset.filter(autor_id=autor)
+
+        # Filtro por ingrediente
+        if ingrediente is not None:
+            try:
+                ingrediente = int(ingrediente)
+            except ValueError:
+                raise ValidationError({
+                    'ingrediente': 'Informe um ID inteiro.'
+                })
+
+            queryset = queryset.filter(
+                ingredientes__id=ingrediente
+            ).distinct()
 
         return queryset
 
