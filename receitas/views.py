@@ -1,3 +1,5 @@
+from django.db.models.deletion import ProtectedError
+from rest_framework import status
 from rest_framework import viewsets
 from rest_framework.exceptions import ValidationError
 from rest_framework.decorators import action, api_view
@@ -133,19 +135,33 @@ def resumo_receitas(request):
         'receitas_medias': receitas.filter(dificuldade='MEDIA').count(),
         'receitas_dificeis': receitas.filter(dificuldade='DIFICIL').count()
     })
+
+# Vai impedir a exclusão de registros vinculados a receitas
+class ExclusaoProtegidaMixin:
+    def destroy(self, request, *args, **kwargs):
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except ProtectedError:
+            return Response(
+                {
+                    'detail': 'Não é possível excluir este registro, pois ele está vinculado a uma receita.'
+                },
+                status=status.HTTP_409_CONFLICT
+            )
+        
 # Faz operações de CRUD dos autores
-class AutorViewSet(viewsets.ModelViewSet):
+class AutorViewSet(ExclusaoProtegidaMixin, viewsets.ModelViewSet):
     queryset = Autor.objects.all()
     serializer_class = AutorSerializer
 
 
 # operações de CRUD das categorias
-class CategoriaViewSet(viewsets.ModelViewSet):
+class CategoriaViewSet(ExclusaoProtegidaMixin, viewsets.ModelViewSet):
     queryset = Categoria.objects.all()
     serializer_class = CategoriaSerializer
 
 
 # operações de CRUD dos ingredientes
-class IngredienteViewSet(viewsets.ModelViewSet):
+class IngredienteViewSet(ExclusaoProtegidaMixin, viewsets.ModelViewSet):
     queryset = Ingrediente.objects.all()
     serializer_class = IngredienteSerializer

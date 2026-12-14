@@ -60,12 +60,18 @@ class ReceitaSerializer(serializers.ModelSerializer):
             )
         return value
 
-    # Impede ingredientes duplicados na mesma receita
+        # Vai impedir ingredientes duplicados na mesma receita
     def validate_ingredientes(self, value):
+        for item in value:
+            if not all(campo in item for campo in (
+                'ingrediente', 'quantidade', 'unidade'
+            )):
+                raise serializers.ValidationError(
+                    "Informe o ingrediente, a quantidade e a unidade."
+                )
         ingredientes = [
             item['ingrediente'].pk for item in value
         ]
-
         if len(ingredientes) != len(set(ingredientes)):
             raise serializers.ValidationError(
                 "Não é permitido repetir ingredientes na mesma receita."
