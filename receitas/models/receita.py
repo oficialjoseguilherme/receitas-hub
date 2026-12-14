@@ -1,4 +1,5 @@
 from django.db import models
+from .autor import Autor
 
 class Receita(models.Model):
 
@@ -7,6 +8,11 @@ class Receita(models.Model):
         MEDIA = "MEDIA", "Média"
         DIFICIL = "DIFICIL", "Difícil"
 
+    autor = models.ForeignKey(
+        Autor,
+        on_delete=models.PROTECT,
+        related_name="receitas"
+    )
     titulo = models.CharField(max_length=128)
     ingredientes = models.TextField()
     modo_preparo = models.TextField()
