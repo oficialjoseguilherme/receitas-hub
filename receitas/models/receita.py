@@ -1,6 +1,7 @@
 from django.db import models
 from .autor import Autor
 from .ingrediente import Ingrediente
+from .categoria import Categoria
 
 class Receita(models.Model):
 
@@ -11,6 +12,11 @@ class Receita(models.Model):
 
     autor = models.ForeignKey(
         Autor,
+        on_delete=models.PROTECT,
+        related_name="receitas"
+    )
+    categoria = models.ForeignKey(
+        Categoria,
         on_delete=models.PROTECT,
         related_name="receitas"
     )
