@@ -13,12 +13,16 @@ class Receita(models.Model):
     autor = models.ForeignKey(
         Autor,
         on_delete=models.PROTECT,
-        related_name="receitas"
+        related_name="receitas",
+        default=None,
+        null=True,
     )
     categoria = models.ForeignKey(
         Categoria,
         on_delete=models.PROTECT,
-        related_name="receitas"
+        related_name="receitas",
+        default=None,
+        null=True,
     )
     titulo = models.CharField(max_length=128)
     ingredientes = models.ManyToManyField(
