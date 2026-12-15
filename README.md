@@ -6,6 +6,7 @@ Um grupo de entusiastas gastronômicos estavam a procura de um meio organizado e
 
 - `Python 3.14+`
 - `Git`
+- `Docker`
 
 Para instalar Receitas-Hub, execute:
 
@@ -16,26 +17,32 @@ git clone https://github.com/oficialjoseguilherme/receitas-hub.git
 # Mudar para o diretório do projeto
 cd receitas-hub
 
+cp .env.example .env
+docker compose up -d
+docker compose ps               # aguardar "healthy"
+
+
 # Cria um ambiente virtual
 python -m venv venv  
 
 # Ativar o ambiente virtual
 source venv/bin/activate      # Linux
-venv\Scripts\activate         # Windows
+venv\Scripts\activate         # ou Windows
 
 # Instalar os requerimentos do projeto
 pip install -r requirements.txt
 
 # Criar as tabelas do banco de dados
 python manage.py migrate
+python manage.py createsuperuser
 ```
 
-## Execução
+### Configurando .env
+altere .env com base no .env.example e crie seu usuário e senha pro banco MYSQL
 
-```bash
-# Iniciar o servidor de desenvolvimento
+### Execução
 python manage.py runserver
-```
+
 A API ficará disponível em `http://127.0.0.1:8000/api/receitas/`.
 Para parar o servidor, pressione `Ctrl+C`.
 
@@ -46,6 +53,86 @@ Para parar o servidor, pressione `Ctrl+C`.
 ## View Diagram
 
 ![view_diagram](/docs/dbeaver_diagrama.jpeg)
+
+## Entidades
+
+### Receita (recurso principal)
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| `id` | BigAutoField | PK |
+| `titulo` | CharField(128) | obrigatório |
+| `modo_preparo` | TextField | obrigatório |
+| `tempo_preparo_min` | PositiveSmallIntegerField | obrigatório, maior que 0 |
+| `porcoes` | PositiveSmallIntegerField | obrigatório, entre 1 e 50 |
+| `dificuldade` | CharField(16) | opções: `FACIL`, `MEDIA`, `DIFICIL`; padrão `FACIL` |
+| `curtidas` | PositiveBigIntegerField | padrão `0`, somado pela ação `/curtir/` |
+| `criado_em` | DateTimeField | preenchido automaticamente (`auto_now_add`), somente leitura na API |
+| `eh_vegetariano` | BooleanField | padrão `False` |
+| `autor` | ForeignKey → Autor | opcional (`null=True`) |
+| `categoria` | ForeignKey → Categoria | opcional (`null=True`) |
+| `ingredientes` | ManyToManyField → Ingrediente | `through=Ingrediente_Receita` (não cria coluna na tabela) |
+
+Ordenação: `-criado_em`, `titulo` (mais recentes primeiro).
+
+### Autor
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| `id` | BigAutoField | PK |
+| `nome` | CharField(120) | obrigatório |
+| `email` | EmailField | **único** |
+| `biografia` | TextField | opcional |
+| `data_cadastro` | DateTimeField | preenchido automaticamente (`auto_now_add`), somente leitura na API |
+
+Ordenação: `-data_cadastro` (mais recentes primeiro).
+
+### Categoria
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| `id` | BigAutoField | PK |
+| `nome` | CharField(60) | **único** |
+| `descricao` | TextField | obrigatório |
+| `ativa` | BooleanField | padrão `False` |
+| `ordem_exibicao` | PositiveIntegerField | obrigatório |
+
+Ordenação: `ordem_exibicao`, `nome`.
+
+### Ingrediente
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| `id` | BigAutoField | PK |
+| `nome` | CharField(80) | **único** |
+| `unidade_padrao` | CharField(32) | opções: `GRAMA`, `MILILITRO`, `UNIDADE`, `XICARA`, `COLHER`; padrão `GRAMA` |
+| `calorias_por_100g` | DecimalField(6,1) | opcional (`null`) |
+| `eh_alergenico` | BooleanField | padrão `False` |
+
+Ordenação: `nome`.
+
+### Ingrediente_Receita (tabela intermediária do N:N)
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| `id` | BigAutoField | PK |
+| `receita` | ForeignKey → Receita | obrigatório |
+| `ingrediente` | ForeignKey → Ingrediente | obrigatório |
+| `quantidade` | DecimalField(8,2) | mínimo 0,01 |
+| `unidade` | CharField(32) | mesmas opções de `unidade_padrao` |
+
+Restrição: `UniqueConstraint(receita, ingrediente)`, que impede o mesmo ingrediente duas vezes na mesma receita.
+Ordenação: `receita`, `ingrediente`.
+
+## Relacionamentos e `on_delete`
+
+| Relação | Tipo | on_delete | related_name | Motivo |
+|---|---|---|---|---|
+| Receita → Autor | 1:N | `PROTECT` | `receitas` | Não apagar um autor que tem receitas publicadas. A API devolve 409. |
+| Receita → Categoria | 1:N | `PROTECT` | `receitas` | Não deixar receitas sem categoria por acidente. A API devolve 409. |
+| Ingrediente_Receita → Receita | 1:N | `CASCADE` | padrão (`ingrediente_receita_set`) | Os itens só existem dentro da receita. Ao apagá-la, a lista de ingredientes some junto. |
+| Ingrediente_Receita → Ingrediente | 1:N | `PROTECT` | padrão (`ingrediente_receita_set`) | Um ingrediente usado em alguma receita não pode ser apagado. A API devolve 409. |
+| Receita ↔ Ingrediente | N:N | (via tabela acima) | `receitas` | A tabela intermediária guarda `quantidade` e `unidade`, que pertencem à relação e não a um dos lados. |
 
 ## Endpoints
 
