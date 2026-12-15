@@ -39,6 +39,14 @@ python manage.py runserver
 A API ficará disponível em `http://127.0.0.1:8000/api/receitas/`.
 Para parar o servidor, pressione `Ctrl+C`.
 
+## Diagrama ER
+
+![diagrama_er](/docs/Modelos_de_dados.drawio.png)
+
+## View Diagram
+
+![view_diagram](/docs/dbeaver_diagrama.jpeg)
+
 ## Endpoints
 
 ### Receitas (recurso principal)
