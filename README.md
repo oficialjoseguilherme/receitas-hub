@@ -147,6 +147,7 @@ Ordenação: `receita`, `ingrediente`.
 | PATCH  | `/api/receitas/{id}/`        | Atualiza parcialmente (se enviar `ingredientes`, a lista é substituída por inteiro) | 200, 400, 404 |
 | DELETE | `/api/receitas/{id}/`        | Remove a receita e os itens de ingredientes dela                          | 204, 404           |
 | POST   | `/api/receitas/{id}/curtir/` | Soma 1 em `curtidas` (não aceita corpo na requisição)                     | 200, 400, 404      |
+| GET    | `/api/receitas/resumo/`      | Resumo com totais de receitas, curtidas e receitas por dificuldade        | 200                |
 
 
 ### Categorias
@@ -613,7 +614,7 @@ curl -X POST http://127.0.0.1:8000/api/receitas/1/curtir/ \
 ```
 
 
-## Coleção de Testes
+## Coleção de Testes - Receita
 ### Teste do verbo GET /api/receitas/
 ![teste_get](testes/teste_get.jpeg)
 
@@ -632,8 +633,66 @@ curl -X POST http://127.0.0.1:8000/api/receitas/1/curtir/ \
 ### Teste do verbo DELETE /api/receitas/<id>/
 ![teste_delete](testes/teste_delete.jpeg)
 
-## Teste do POST /api/receitas/<id>/curtir/
+### Teste do verbo POST /api/receitas/<id>/curtir/
 ![teste_post_curtir](testes/teste_post_curtir.jpeg)
+
+## Coleção de Testes - Autor
+### Teste do verbo GET /api/autores/
+![teste_get](testes-autor/teste_get_autor.jpeg)
+
+### Teste do verbo POST /api/autores/
+![teste_post](testes-autor/teste_post_autor.jpeg)
+
+### Teste do verbo GET /api/autores/<id>/
+![teste_get_id](testes-autor/teste_get_id_autor.jpeg)
+
+### Teste do verbo PUT /api/autores/<id>/
+![teste_put](testes-autor/teste_put_autor.jpeg)
+
+### Teste do verbo PATCH /api/autores/<id>/
+![teste_patch](testes-autor/teste_patch_autor.jpeg)
+
+### Teste do verbo DELETE /api/autores/<id>/
+![teste_delete](testes-autor/teste_delete_autor.jpeg)
+
+## Coleção de Testes - Categoria
+### Teste do verbo GET /api/categorias/
+![teste_get](testes-categoria/teste_get_categoria.jpeg)
+
+### Teste do verbo POST /api/categorias/
+![teste_post](testes-categoria/teste_post_categoria.jpeg)
+
+### Teste do verbo GET /api/categorias/<id>/
+![teste_get_id](testes-categoria/teste_get_id_categoria.jpeg)
+
+### Teste do verbo PUT /api/categorias/<id>/
+![teste_put](testes-categoria/teste_put_categoria.jpeg)
+
+### Teste do verbo PATCH /api/categorias/<id>/
+![teste_patch](testes-categoria/teste_patch_categoria.jpeg)
+
+### Teste do verbo DELETE /api/categorias/<id>/
+![teste_delete](testes-categoria/teste_delete_categoria.jpeg)
+
+## Coleção de Testes - Ingrediente
+### Teste do verbo GET /api/ingredientes/
+![teste_get](testes-ingredientes/teste_get_ingrediente.jpeg)
+
+### Teste do verbo POST /api/ingredientes/
+![teste_post](testes-ingredientes/teste_post_ingrediente.jpeg)
+
+### Teste do verbo GET /api/ingredientes/<id>/
+![teste_get_id](testes-ingredientes/teste_get_id_ingrediente.jpeg)
+
+### Teste do verbo PUT /api/ingredientes/<id>/
+![teste_put](testes-ingredientes/teste_put_ingredientes.jpeg)
+
+### Teste do verbo PATCH /api/ingredientes/<id>/
+![teste_patch](testes-ingredientes/teste_patch_ingredientes.jpeg)
+
+### Teste do verbo DELETE /api/ingredientes/<id>/
+![teste_delete](testes-ingredientes/teste_delete_ingrediente.jpeg)
+
 
 ## Integrantes
 
