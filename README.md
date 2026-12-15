@@ -41,15 +41,51 @@ Para parar o servidor, pressione `Ctrl+C`.
 
 ## Endpoints
 
-| Verbo  | Rota                          | Descrição                                   | Status                |
-|--------|-------------------------------|---------------------------------------------|-----------------------|
-| GET    | `/api/receitas/`              | Lista receitas (aceita filtros)             | 200                   |
-| POST   | `/api/receitas/`              | Cria uma receita                            | 201, 400              |
-| GET    | `/api/receitas/{id}/`         | Detalha uma receita                         | 200, 404              |
-| PUT    | `/api/receitas/{id}/`         | Atualiza todos os campos                    | 200, 400, 404         |
-| PATCH  | `/api/receitas/{id}/`         | Atualiza campos parcialmente                | 200, 400, 404         |
-| DELETE | `/api/receitas/{id}/`         | Remove uma receita                          | 204, 404              |
-| POST   | `/api/receitas/{id}/curtir/`  | Soma 1 em `curtidas`                        | 200, 404              |
+### Receitas (recurso principal)
+
+| Verbo  | Rota                         | Descrição                                                                 | Status             |
+|--------|------------------------------|---------------------------------------------------------------------------|--------------------|
+| GET    | `/api/receitas/`             | Lista receitas. Filtros: `categoria`, `autor`, `ingrediente` (ids), `dificuldade` (`facil`, `media`, `dificil`), `tempo_max` (minutos) | 200, 400 |
+| POST   | `/api/receitas/`             | Cria uma receita com `autor`, `categoria` e `ingredientes` (por id)       | 201, 400           |
+| GET    | `/api/receitas/{id}/`        | Detalha uma receita                                                       | 200, 404           |
+| PUT    | `/api/receitas/{id}/`        | Atualiza todos os campos (a lista `ingredientes` é substituída por inteiro) | 200, 400, 404    |
+| PATCH  | `/api/receitas/{id}/`        | Atualiza parcialmente (se enviar `ingredientes`, a lista é substituída por inteiro) | 200, 400, 404 |
+| DELETE | `/api/receitas/{id}/`        | Remove a receita e os itens de ingredientes dela                          | 204, 404           |
+| POST   | `/api/receitas/{id}/curtir/` | Soma 1 em `curtidas` (não aceita corpo na requisição)                     | 200, 400, 404      |
+
+
+### Categorias
+
+| Verbo  | Rota                    | Descrição                                          | Status        |
+|--------|-------------------------|----------------------------------------------------|---------------|
+| GET    | `/api/categorias/`      | Lista categorias                                   | 200           |
+| POST   | `/api/categorias/`      | Cria uma categoria                                 | 201, 400      |
+| GET    | `/api/categorias/{id}/` | Detalha uma categoria                              | 200, 404      |
+| PUT    | `/api/categorias/{id}/` | Atualiza todos os campos                           | 200, 400, 404 |
+| PATCH  | `/api/categorias/{id}/` | Atualiza campos parcialmente                       | 200, 400, 404 |
+| DELETE | `/api/categorias/{id}/` | Remove uma categoria (409 se houver receitas nela) | 204, 404, 409 |
+
+### Autores
+
+| Verbo  | Rota                 | Descrição                                     | Status        |
+|--------|----------------------|-----------------------------------------------|---------------|
+| GET    | `/api/autores/`      | Lista autores                                 | 200           |
+| POST   | `/api/autores/`      | Cria um autor                                 | 201, 400      |
+| GET    | `/api/autores/{id}/` | Detalha um autor                              | 200, 404      |
+| PUT    | `/api/autores/{id}/` | Atualiza todos os campos                      | 200, 400, 404 |
+| PATCH  | `/api/autores/{id}/` | Atualiza campos parcialmente                  | 200, 400, 404 |
+| DELETE | `/api/autores/{id}/` | Remove um autor (409 se houver receitas dele) | 204, 404, 409 |
+
+### Ingredientes
+
+| Verbo  | Rota                      | Descrição                                     | Status        |
+|--------|---------------------------|-----------------------------------------------|---------------|
+| GET    | `/api/ingredientes/`      | Lista ingredientes                            | 200           |
+| POST   | `/api/ingredientes/`      | Cria um ingrediente                           | 201, 400      |
+| GET    | `/api/ingredientes/{id}/` | Detalha um ingrediente                        | 200, 404      |
+| PUT    | `/api/ingredientes/{id}/` | Atualiza todos os campos                      | 200, 400, 404 |
+| PATCH  | `/api/ingredientes/{id}/` | Atualiza campos parcialmente                  | 200, 400, 404 |
+| DELETE | `/api/ingredientes/{id}/` | Remove um ingrediente (409 se estiver em uso) | 204, 404, 409 |
 
 **Filtros (GET lista):** `?dificuldade=FACIL|MEDIA|DIFICIL` e `?tempo_max=<minutos>` \
 Exemplo: `/api/receitas/?dificuldade=facil&tempo_max=30`
