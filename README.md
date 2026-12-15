@@ -6,6 +6,7 @@ Um grupo de entusiastas gastronômicos estavam a procura de um meio organizado e
 
 - `Python 3.14+`
 - `Git`
+- `Docker`
 
 Para instalar Receitas-Hub, execute:
 
@@ -16,40 +17,170 @@ git clone https://github.com/oficialjoseguilherme/receitas-hub.git
 # Mudar para o diretório do projeto
 cd receitas-hub
 
+cp .env.example .env
+docker compose up -d
+docker compose ps               # aguardar "healthy"
+
+
 # Cria um ambiente virtual
 python -m venv venv  
 
 # Ativar o ambiente virtual
 source venv/bin/activate      # Linux
-venv\Scripts\activate         # Windows
+venv\Scripts\activate         # ou Windows
 
 # Instalar os requerimentos do projeto
 pip install -r requirements.txt
 
 # Criar as tabelas do banco de dados
 python manage.py migrate
+python manage.py createsuperuser
 ```
 
-## Execução
+### Configurando .env
+altere .env com base no .env.example e crie seu usuário e senha pro banco MYSQL
 
-```bash
-# Iniciar o servidor de desenvolvimento
+### Execução
 python manage.py runserver
-```
+
 A API ficará disponível em `http://127.0.0.1:8000/api/receitas/`.
 Para parar o servidor, pressione `Ctrl+C`.
 
+## Diagrama ER
+
+![diagrama_er](/docs/Modelos_de_dados.drawio.png)
+
+## View Diagram
+
+![view_diagram](/docs/dbeaver_diagrama.jpeg)
+
+## Entidades
+
+### Receita (recurso principal)
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| `id` | BigAutoField | PK |
+| `titulo` | CharField(128) | obrigatório |
+| `modo_preparo` | TextField | obrigatório |
+| `tempo_preparo_min` | PositiveSmallIntegerField | obrigatório, maior que 0 |
+| `porcoes` | PositiveSmallIntegerField | obrigatório, entre 1 e 50 |
+| `dificuldade` | CharField(16) | opções: `FACIL`, `MEDIA`, `DIFICIL`; padrão `FACIL` |
+| `curtidas` | PositiveBigIntegerField | padrão `0`, somado pela ação `/curtir/` |
+| `criado_em` | DateTimeField | preenchido automaticamente (`auto_now_add`), somente leitura na API |
+| `eh_vegetariano` | BooleanField | padrão `False` |
+| `autor` | ForeignKey → Autor | opcional (`null=True`) |
+| `categoria` | ForeignKey → Categoria | opcional (`null=True`) |
+| `ingredientes` | ManyToManyField → Ingrediente | `through=Ingrediente_Receita` (não cria coluna na tabela) |
+
+Ordenação: `-criado_em`, `titulo` (mais recentes primeiro).
+
+### Autor
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| `id` | BigAutoField | PK |
+| `nome` | CharField(120) | obrigatório |
+| `email` | EmailField | **único** |
+| `biografia` | TextField | opcional |
+| `data_cadastro` | DateTimeField | preenchido automaticamente (`auto_now_add`), somente leitura na API |
+
+Ordenação: `-data_cadastro` (mais recentes primeiro).
+
+### Categoria
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| `id` | BigAutoField | PK |
+| `nome` | CharField(60) | **único** |
+| `descricao` | TextField | obrigatório |
+| `ativa` | BooleanField | padrão `False` |
+| `ordem_exibicao` | PositiveIntegerField | obrigatório |
+
+Ordenação: `ordem_exibicao`, `nome`.
+
+### Ingrediente
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| `id` | BigAutoField | PK |
+| `nome` | CharField(80) | **único** |
+| `unidade_padrao` | CharField(32) | opções: `GRAMA`, `MILILITRO`, `UNIDADE`, `XICARA`, `COLHER`; padrão `GRAMA` |
+| `calorias_por_100g` | DecimalField(6,1) | opcional (`null`) |
+| `eh_alergenico` | BooleanField | padrão `False` |
+
+Ordenação: `nome`.
+
+### Ingrediente_Receita (tabela intermediária do N:N)
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| `id` | BigAutoField | PK |
+| `receita` | ForeignKey → Receita | obrigatório |
+| `ingrediente` | ForeignKey → Ingrediente | obrigatório |
+| `quantidade` | DecimalField(8,2) | mínimo 0,01 |
+| `unidade` | CharField(32) | mesmas opções de `unidade_padrao` |
+
+Restrição: `UniqueConstraint(receita, ingrediente)`, que impede o mesmo ingrediente duas vezes na mesma receita.
+Ordenação: `receita`, `ingrediente`.
+
+## Relacionamentos e `on_delete`
+
+| Relação | Tipo | on_delete | related_name | Motivo |
+|---|---|---|---|---|
+| Receita → Autor | 1:N | `PROTECT` | `receitas` | Não apagar um autor que tem receitas publicadas. A API devolve 409. |
+| Receita → Categoria | 1:N | `PROTECT` | `receitas` | Não deixar receitas sem categoria por acidente. A API devolve 409. |
+| Ingrediente_Receita → Receita | 1:N | `CASCADE` | padrão (`ingrediente_receita_set`) | Os itens só existem dentro da receita. Ao apagá-la, a lista de ingredientes some junto. |
+| Ingrediente_Receita → Ingrediente | 1:N | `PROTECT` | padrão (`ingrediente_receita_set`) | Um ingrediente usado em alguma receita não pode ser apagado. A API devolve 409. |
+| Receita ↔ Ingrediente | N:N | (via tabela acima) | `receitas` | A tabela intermediária guarda `quantidade` e `unidade`, que pertencem à relação e não a um dos lados. |
+
 ## Endpoints
 
-| Verbo  | Rota                          | Descrição                                   | Status                |
-|--------|-------------------------------|---------------------------------------------|-----------------------|
-| GET    | `/api/receitas/`              | Lista receitas (aceita filtros)             | 200                   |
-| POST   | `/api/receitas/`              | Cria uma receita                            | 201, 400              |
-| GET    | `/api/receitas/{id}/`         | Detalha uma receita                         | 200, 404              |
-| PUT    | `/api/receitas/{id}/`         | Atualiza todos os campos                    | 200, 400, 404         |
-| PATCH  | `/api/receitas/{id}/`         | Atualiza campos parcialmente                | 200, 400, 404         |
-| DELETE | `/api/receitas/{id}/`         | Remove uma receita                          | 204, 404              |
-| POST   | `/api/receitas/{id}/curtir/`  | Soma 1 em `curtidas`                        | 200, 404              |
+### Receitas (recurso principal)
+
+| Verbo  | Rota                         | Descrição                                                                 | Status             |
+|--------|------------------------------|---------------------------------------------------------------------------|--------------------|
+| GET    | `/api/receitas/`             | Lista receitas. Filtros: `categoria`, `autor`, `ingrediente` (ids), `dificuldade` (`facil`, `media`, `dificil`), `tempo_max` (minutos) | 200, 400 |
+| POST   | `/api/receitas/`             | Cria uma receita com `autor`, `categoria` e `ingredientes` (por id)       | 201, 400           |
+| GET    | `/api/receitas/{id}/`        | Detalha uma receita                                                       | 200, 404           |
+| PUT    | `/api/receitas/{id}/`        | Atualiza todos os campos (a lista `ingredientes` é substituída por inteiro) | 200, 400, 404    |
+| PATCH  | `/api/receitas/{id}/`        | Atualiza parcialmente (se enviar `ingredientes`, a lista é substituída por inteiro) | 200, 400, 404 |
+| DELETE | `/api/receitas/{id}/`        | Remove a receita e os itens de ingredientes dela                          | 204, 404           |
+| POST   | `/api/receitas/{id}/curtir/` | Soma 1 em `curtidas` (não aceita corpo na requisição)                     | 200, 400, 404      |
+
+
+### Categorias
+
+| Verbo  | Rota                    | Descrição                                          | Status        |
+|--------|-------------------------|----------------------------------------------------|---------------|
+| GET    | `/api/categorias/`      | Lista categorias                                   | 200           |
+| POST   | `/api/categorias/`      | Cria uma categoria                                 | 201, 400      |
+| GET    | `/api/categorias/{id}/` | Detalha uma categoria                              | 200, 404      |
+| PUT    | `/api/categorias/{id}/` | Atualiza todos os campos                           | 200, 400, 404 |
+| PATCH  | `/api/categorias/{id}/` | Atualiza campos parcialmente                       | 200, 400, 404 |
+| DELETE | `/api/categorias/{id}/` | Remove uma categoria (409 se houver receitas nela) | 204, 404, 409 |
+
+### Autores
+
+| Verbo  | Rota                 | Descrição                                     | Status        |
+|--------|----------------------|-----------------------------------------------|---------------|
+| GET    | `/api/autores/`      | Lista autores                                 | 200           |
+| POST   | `/api/autores/`      | Cria um autor                                 | 201, 400      |
+| GET    | `/api/autores/{id}/` | Detalha um autor                              | 200, 404      |
+| PUT    | `/api/autores/{id}/` | Atualiza todos os campos                      | 200, 400, 404 |
+| PATCH  | `/api/autores/{id}/` | Atualiza campos parcialmente                  | 200, 400, 404 |
+| DELETE | `/api/autores/{id}/` | Remove um autor (409 se houver receitas dele) | 204, 404, 409 |
+
+### Ingredientes
+
+| Verbo  | Rota                      | Descrição                                     | Status        |
+|--------|---------------------------|-----------------------------------------------|---------------|
+| GET    | `/api/ingredientes/`      | Lista ingredientes                            | 200           |
+| POST   | `/api/ingredientes/`      | Cria um ingrediente                           | 201, 400      |
+| GET    | `/api/ingredientes/{id}/` | Detalha um ingrediente                        | 200, 404      |
+| PUT    | `/api/ingredientes/{id}/` | Atualiza todos os campos                      | 200, 400, 404 |
+| PATCH  | `/api/ingredientes/{id}/` | Atualiza campos parcialmente                  | 200, 400, 404 |
+| DELETE | `/api/ingredientes/{id}/` | Remove um ingrediente (409 se estiver em uso) | 204, 404, 409 |
 
 **Filtros (GET lista):** `?dificuldade=FACIL|MEDIA|DIFICIL` e `?tempo_max=<minutos>` \
 Exemplo: `/api/receitas/?dificuldade=facil&tempo_max=30`
@@ -58,32 +189,119 @@ Exemplo: `/api/receitas/?dificuldade=facil&tempo_max=30`
 
 ## Exemplos de requisição e resposta
 
-### POST `/api/receitas/`: criar
+### Novas entidades
+
+Os exemplos de receita mais abaixo supõem que existem a categoria de `id` 1, o autor de `id` 1 e os ingredientes Cenoura (`id` 1), Ovo (`id` 2) e Farinha de trigo (`id` 3).
+
+#### POST `/api/categorias/`: criar categoria
 
 **Requisição**
 ```bash
-curl -X POST http://127.0.0.1:8000/api/receitas/ \
+curl -X POST http://127.0.0.1:8000/api/categorias/ \
   -H "Content-Type: application/json" \
-  -d '{"titulo": "Bolo de cenoura", "ingredientes": "cenoura, ovos, farinha", "modo_preparo": "Bata e asse.", "tempo_preparo_min": 60, "porcoes": 8, "dificuldade": "FACIL"}'
+  -d '{"nome": "Sobremesas", "descricao": "Doces, bolos e tortas.", "ativa": true, "ordem_exibicao": 1}'
 ```
 
 **Resposta (201 Created)**
 ```json
 {
   "id": 1,
+  "nome": "Sobremesas",
+  "descricao": "Doces, bolos e tortas.",
+  "ativa": true,
+  "ordem_exibicao": 1
+}
+```
+
+#### POST `/api/autores/`: criar autor
+
+**Requisição**
+```bash
+curl -X POST http://127.0.0.1:8000/api/autores/ \
+  -H "Content-Type: application/json" \
+  -d '{"nome": "Maria Silva", "email": "maria@exemplo.com", "biografia": "Confeiteira e autora de livros de receitas."}'
+```
+
+**Resposta (201 Created)**
+```json
+{
+  "id": 1,
+  "nome": "Maria Silva",
+  "email": "maria@exemplo.com",
+  "biografia": "Confeiteira e autora de livros de receitas.",
+  "data_cadastro": "2026-12-14T20:30:15.318204-03:00"
+}
+```
+
+#### POST `/api/ingredientes/`: criar ingrediente
+
+**Requisição**
+```bash
+curl -X POST http://127.0.0.1:8000/api/ingredientes/ \
+  -H "Content-Type: application/json" \
+  -d '{"nome": "Cenoura", "unidade_padrao": "GRAMA", "calorias_por_100g": 41.0, "eh_alergenico": false}'
+```
+
+**Resposta (201 Created)**
+```json
+{
+  "id": 1,
+  "nome": "Cenoura",
+  "unidade_padrao": "GRAMA",
+  "calorias_por_100g": "41.0",
+  "eh_alergenico": false
+}
+```
+
+### Receitas
+
+O `autor` e a `categoria` são enviados pelo `id`. Cada item de `ingredientes` informa o `id` do ingrediente, a `quantidade` e a `unidade`.
+
+#### POST `/api/receitas/`: criar
+
+**Requisição**
+```bash
+curl -X POST http://127.0.0.1:8000/api/receitas/ \
+  -H "Content-Type: application/json" \
+  -d '{
+    "titulo": "Bolo de cenoura",
+    "autor": 1,
+    "categoria": 1,
+    "ingredientes": [
+      {"ingrediente": 1, "quantidade": 300, "unidade": "GRAMA"},
+      {"ingrediente": 2, "quantidade": 3, "unidade": "UNIDADE"},
+      {"ingrediente": 3, "quantidade": 250, "unidade": "GRAMA"}
+    ],
+    "modo_preparo": "Bata e asse.",
+    "tempo_preparo_min": 60,
+    "porcoes": 8,
+    "dificuldade": "FACIL"
+  }'
+```
+
+**Resposta (201 Created)**
+```json
+{
+  "id": 1,
+  "autor": 1,
+  "categoria": 1,
   "titulo": "Bolo de cenoura",
-  "ingredientes": "cenoura, ovos, farinha",
+  "ingredientes": [
+    {"ingrediente": 1, "quantidade": "300.00", "unidade": "GRAMA"},
+    {"ingrediente": 2, "quantidade": "3.00", "unidade": "UNIDADE"},
+    {"ingrediente": 3, "quantidade": "250.00", "unidade": "GRAMA"}
+  ],
   "modo_preparo": "Bata e asse.",
   "tempo_preparo_min": 60,
   "porcoes": 8,
   "dificuldade": "FACIL",
   "curtidas": 0,
-  "criado_em": "2026-12-04T09:51:43.469974-03:00",
+  "criado_em": "2026-12-14T20:41:12.514233-03:00",
   "eh_vegetariano": false
 }
 ```
 
-### GET `/api/receitas/`: listar
+#### GET `/api/receitas/`: listar
 
 **Requisição**
 ```bash
@@ -95,20 +313,28 @@ curl http://127.0.0.1:8000/api/receitas/
 [
   {
     "id": 1,
+    "autor": 1,
+    "categoria": 1,
     "titulo": "Bolo de cenoura",
-    "ingredientes": "cenoura, ovos, farinha",
+    "ingredientes": [
+      {"ingrediente": 1, "quantidade": "300.00", "unidade": "GRAMA"},
+      {"ingrediente": 2, "quantidade": "3.00", "unidade": "UNIDADE"},
+      {"ingrediente": 3, "quantidade": "250.00", "unidade": "GRAMA"}
+    ],
     "modo_preparo": "Bata e asse.",
     "tempo_preparo_min": 60,
     "porcoes": 8,
     "dificuldade": "FACIL",
     "curtidas": 0,
-    "criado_em": "2026-12-04T09:51:43.469974-03:00",
+    "criado_em": "2026-12-14T20:41:12.514233-03:00",
     "eh_vegetariano": false
   }
 ]
 ```
 
-### GET `/api/receitas/?dificuldade=facil&tempo_max=60`: listar com filtros
+#### GET `/api/receitas/?dificuldade=facil&tempo_max=60`: listar com filtros
+
+Também é possível filtrar por `autor` e por `ingrediente` (por exemplo, `?ingrediente=1`).
 
 **Requisição**
 ```bash
@@ -120,20 +346,26 @@ curl "http://127.0.0.1:8000/api/receitas/?dificuldade=facil&tempo_max=60"
 [
   {
     "id": 1,
+    "autor": 1,
+    "categoria": 1,
     "titulo": "Bolo de cenoura",
-    "ingredientes": "cenoura, ovos, farinha",
+    "ingredientes": [
+      {"ingrediente": 1, "quantidade": "300.00", "unidade": "GRAMA"},
+      {"ingrediente": 2, "quantidade": "3.00", "unidade": "UNIDADE"},
+      {"ingrediente": 3, "quantidade": "250.00", "unidade": "GRAMA"}
+    ],
     "modo_preparo": "Bata e asse.",
     "tempo_preparo_min": 60,
     "porcoes": 8,
     "dificuldade": "FACIL",
     "curtidas": 0,
-    "criado_em": "2026-12-04T09:51:43.469974-03:00",
+    "criado_em": "2026-12-14T20:41:12.514233-03:00",
     "eh_vegetariano": false
   }
 ]
 ```
 
-### GET `/api/receitas/{id}/`: detalhar
+#### GET `/api/receitas/{id}/`: detalhar
 
 **Requisição**
 ```bash
@@ -144,14 +376,20 @@ curl http://127.0.0.1:8000/api/receitas/1/
 ```json
 {
   "id": 1,
+  "autor": 1,
+  "categoria": 1,
   "titulo": "Bolo de cenoura",
-  "ingredientes": "cenoura, ovos, farinha",
+  "ingredientes": [
+    {"ingrediente": 1, "quantidade": "300.00", "unidade": "GRAMA"},
+    {"ingrediente": 2, "quantidade": "3.00", "unidade": "UNIDADE"},
+    {"ingrediente": 3, "quantidade": "250.00", "unidade": "GRAMA"}
+  ],
   "modo_preparo": "Bata e asse.",
   "tempo_preparo_min": 60,
   "porcoes": 8,
   "dificuldade": "FACIL",
   "curtidas": 0,
-  "criado_em": "2026-12-04T09:51:43.469974-03:00",
+  "criado_em": "2026-12-14T20:41:12.514233-03:00",
   "eh_vegetariano": false
 }
 ```
@@ -162,21 +400,41 @@ curl http://127.0.0.1:8000/api/receitas/1/
 ```bash
 curl -X PUT http://127.0.0.1:8000/api/receitas/1/ \
   -H "Content-Type: application/json" \
-  -d '{"titulo": "Bolo de cenoura com cobertura", "ingredientes": "cenoura, ovos, farinha, chocolate", "modo_preparo": "Bata, asse e cubra.", "tempo_preparo_min": 70, "porcoes": 10, "dificuldade": "MEDIA", "eh_vegetariano": true}'
+  -d '{
+    "titulo": "Bolo de cenoura com cobertura",
+    "autor": 1,
+    "categoria": 1,
+    "ingredientes": [
+      {"ingrediente": 1, "quantidade": 350, "unidade": "GRAMA"},
+      {"ingrediente": 2, "quantidade": 4, "unidade": "UNIDADE"},
+      {"ingrediente": 3, "quantidade": 250, "unidade": "GRAMA"}
+    ],
+    "modo_preparo": "Bata, asse e cubra.",
+    "tempo_preparo_min": 70,
+    "porcoes": 10,
+    "dificuldade": "MEDIA",
+    "eh_vegetariano": true
+  }'
 ```
 
 **Resposta (200 OK)**
 ```json
 {
   "id": 1,
+  "autor": 1,
+  "categoria": 1,
   "titulo": "Bolo de cenoura com cobertura",
-  "ingredientes": "cenoura, ovos, farinha, chocolate",
+  "ingredientes": [
+    {"ingrediente": 1, "quantidade": "350.00", "unidade": "GRAMA"},
+    {"ingrediente": 2, "quantidade": "4.00", "unidade": "UNIDADE"},
+    {"ingrediente": 3, "quantidade": "250.00", "unidade": "GRAMA"}
+  ],
   "modo_preparo": "Bata, asse e cubra.",
   "tempo_preparo_min": 70,
   "porcoes": 10,
   "dificuldade": "MEDIA",
   "curtidas": 0,
-  "criado_em": "2026-12-04T09:51:43.469974-03:00",
+  "criado_em": "2026-12-14T20:41:12.514233-03:00",
   "eh_vegetariano": true
 }
 ```
@@ -194,14 +452,20 @@ curl -X PATCH http://127.0.0.1:8000/api/receitas/1/ \
 ```json
 {
   "id": 1,
+  "autor": 1,
+  "categoria": 1,
   "titulo": "Bolo de cenoura com cobertura",
-  "ingredientes": "cenoura, ovos, farinha, chocolate",
+  "ingredientes": [
+    {"ingrediente": 1, "quantidade": "350.00", "unidade": "GRAMA"},
+    {"ingrediente": 2, "quantidade": "4.00", "unidade": "UNIDADE"},
+    {"ingrediente": 3, "quantidade": "250.00", "unidade": "GRAMA"}
+  ],
   "modo_preparo": "Bata, asse e cubra.",
   "tempo_preparo_min": 70,
   "porcoes": 12,
   "dificuldade": "MEDIA",
   "curtidas": 0,
-  "criado_em": "2026-12-04T09:51:43.469974-03:00",
+  "criado_em": "2026-12-14T20:41:12.514233-03:00",
   "eh_vegetariano": true
 }
 ```
@@ -266,6 +530,38 @@ curl -X POST http://127.0.0.1:8000/api/receitas/ \
 {
   "tempo_preparo_min": ["O tempo de preparo deve ser maior que zero."],
   "porcoes": ["A quantidade de porções deve estar entre 1 e 50."]
+}
+```
+
+### 400: chave estrangeira inexistente (POST, PUT e PATCH)
+
+**Requisição**
+```bash
+curl -X POST http://127.0.0.1:8000/api/receitas/ \
+  -H "Content-Type: application/json" \
+  -d '{"titulo": "Teste", "categoria": 99, "ingredientes": [], "modo_preparo": "x", "tempo_preparo_min": 10, "porcoes": 2}'
+```
+
+**Resposta (400 Bad Request)**
+```json
+{
+  "categoria": ["Pk inválido \"99\" - objeto não existe."]
+}
+```
+
+### 400: ingrediente repetido na mesma receita
+
+**Requisição**
+```bash
+curl -X POST http://127.0.0.1:8000/api/receitas/ \
+  -H "Content-Type: application/json" \
+  -d '{"titulo": "Teste", "ingredientes": [{"ingrediente": 1, "quantidade": 100, "unidade": "GRAMA"}, {"ingrediente": 1, "quantidade": 50, "unidade": "GRAMA"}], "modo_preparo": "x", "tempo_preparo_min": 10, "porcoes": 2}'
+```
+
+**Resposta (400 Bad Request)**
+```json
+{
+  "ingredientes": ["Não é permitido repetir ingredientes na mesma receita."]
 }
 ```
 
