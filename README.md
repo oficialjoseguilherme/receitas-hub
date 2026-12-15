@@ -189,32 +189,119 @@ Exemplo: `/api/receitas/?dificuldade=facil&tempo_max=30`
 
 ## Exemplos de requisição e resposta
 
-### POST `/api/receitas/`: criar
+### Novas entidades
+
+Os exemplos de receita mais abaixo supõem que existem a categoria de `id` 1, o autor de `id` 1 e os ingredientes Cenoura (`id` 1), Ovo (`id` 2) e Farinha de trigo (`id` 3).
+
+#### POST `/api/categorias/`: criar categoria
 
 **Requisição**
 ```bash
-curl -X POST http://127.0.0.1:8000/api/receitas/ \
+curl -X POST http://127.0.0.1:8000/api/categorias/ \
   -H "Content-Type: application/json" \
-  -d '{"titulo": "Bolo de cenoura", "ingredientes": "cenoura, ovos, farinha", "modo_preparo": "Bata e asse.", "tempo_preparo_min": 60, "porcoes": 8, "dificuldade": "FACIL"}'
+  -d '{"nome": "Sobremesas", "descricao": "Doces, bolos e tortas.", "ativa": true, "ordem_exibicao": 1}'
 ```
 
 **Resposta (201 Created)**
 ```json
 {
   "id": 1,
+  "nome": "Sobremesas",
+  "descricao": "Doces, bolos e tortas.",
+  "ativa": true,
+  "ordem_exibicao": 1
+}
+```
+
+#### POST `/api/autores/`: criar autor
+
+**Requisição**
+```bash
+curl -X POST http://127.0.0.1:8000/api/autores/ \
+  -H "Content-Type: application/json" \
+  -d '{"nome": "Maria Silva", "email": "maria@exemplo.com", "biografia": "Confeiteira e autora de livros de receitas."}'
+```
+
+**Resposta (201 Created)**
+```json
+{
+  "id": 1,
+  "nome": "Maria Silva",
+  "email": "maria@exemplo.com",
+  "biografia": "Confeiteira e autora de livros de receitas.",
+  "data_cadastro": "2026-12-14T20:30:15.318204-03:00"
+}
+```
+
+#### POST `/api/ingredientes/`: criar ingrediente
+
+**Requisição**
+```bash
+curl -X POST http://127.0.0.1:8000/api/ingredientes/ \
+  -H "Content-Type: application/json" \
+  -d '{"nome": "Cenoura", "unidade_padrao": "GRAMA", "calorias_por_100g": 41.0, "eh_alergenico": false}'
+```
+
+**Resposta (201 Created)**
+```json
+{
+  "id": 1,
+  "nome": "Cenoura",
+  "unidade_padrao": "GRAMA",
+  "calorias_por_100g": "41.0",
+  "eh_alergenico": false
+}
+```
+
+### Receitas
+
+O `autor` e a `categoria` são enviados pelo `id`. Cada item de `ingredientes` informa o `id` do ingrediente, a `quantidade` e a `unidade`.
+
+#### POST `/api/receitas/`: criar
+
+**Requisição**
+```bash
+curl -X POST http://127.0.0.1:8000/api/receitas/ \
+  -H "Content-Type: application/json" \
+  -d '{
+    "titulo": "Bolo de cenoura",
+    "autor": 1,
+    "categoria": 1,
+    "ingredientes": [
+      {"ingrediente": 1, "quantidade": 300, "unidade": "GRAMA"},
+      {"ingrediente": 2, "quantidade": 3, "unidade": "UNIDADE"},
+      {"ingrediente": 3, "quantidade": 250, "unidade": "GRAMA"}
+    ],
+    "modo_preparo": "Bata e asse.",
+    "tempo_preparo_min": 60,
+    "porcoes": 8,
+    "dificuldade": "FACIL"
+  }'
+```
+
+**Resposta (201 Created)**
+```json
+{
+  "id": 1,
+  "autor": 1,
+  "categoria": 1,
   "titulo": "Bolo de cenoura",
-  "ingredientes": "cenoura, ovos, farinha",
+  "ingredientes": [
+    {"ingrediente": 1, "quantidade": "300.00", "unidade": "GRAMA"},
+    {"ingrediente": 2, "quantidade": "3.00", "unidade": "UNIDADE"},
+    {"ingrediente": 3, "quantidade": "250.00", "unidade": "GRAMA"}
+  ],
   "modo_preparo": "Bata e asse.",
   "tempo_preparo_min": 60,
   "porcoes": 8,
   "dificuldade": "FACIL",
   "curtidas": 0,
-  "criado_em": "2026-12-04T09:51:43.469974-03:00",
+  "criado_em": "2026-12-14T20:41:12.514233-03:00",
   "eh_vegetariano": false
 }
 ```
 
-### GET `/api/receitas/`: listar
+#### GET `/api/receitas/`: listar
 
 **Requisição**
 ```bash
@@ -226,20 +313,28 @@ curl http://127.0.0.1:8000/api/receitas/
 [
   {
     "id": 1,
+    "autor": 1,
+    "categoria": 1,
     "titulo": "Bolo de cenoura",
-    "ingredientes": "cenoura, ovos, farinha",
+    "ingredientes": [
+      {"ingrediente": 1, "quantidade": "300.00", "unidade": "GRAMA"},
+      {"ingrediente": 2, "quantidade": "3.00", "unidade": "UNIDADE"},
+      {"ingrediente": 3, "quantidade": "250.00", "unidade": "GRAMA"}
+    ],
     "modo_preparo": "Bata e asse.",
     "tempo_preparo_min": 60,
     "porcoes": 8,
     "dificuldade": "FACIL",
     "curtidas": 0,
-    "criado_em": "2026-12-04T09:51:43.469974-03:00",
+    "criado_em": "2026-12-14T20:41:12.514233-03:00",
     "eh_vegetariano": false
   }
 ]
 ```
 
-### GET `/api/receitas/?dificuldade=facil&tempo_max=60`: listar com filtros
+#### GET `/api/receitas/?dificuldade=facil&tempo_max=60`: listar com filtros
+
+Também é possível filtrar por `autor` e por `ingrediente` (por exemplo, `?ingrediente=1`).
 
 **Requisição**
 ```bash
@@ -251,20 +346,26 @@ curl "http://127.0.0.1:8000/api/receitas/?dificuldade=facil&tempo_max=60"
 [
   {
     "id": 1,
+    "autor": 1,
+    "categoria": 1,
     "titulo": "Bolo de cenoura",
-    "ingredientes": "cenoura, ovos, farinha",
+    "ingredientes": [
+      {"ingrediente": 1, "quantidade": "300.00", "unidade": "GRAMA"},
+      {"ingrediente": 2, "quantidade": "3.00", "unidade": "UNIDADE"},
+      {"ingrediente": 3, "quantidade": "250.00", "unidade": "GRAMA"}
+    ],
     "modo_preparo": "Bata e asse.",
     "tempo_preparo_min": 60,
     "porcoes": 8,
     "dificuldade": "FACIL",
     "curtidas": 0,
-    "criado_em": "2026-12-04T09:51:43.469974-03:00",
+    "criado_em": "2026-12-14T20:41:12.514233-03:00",
     "eh_vegetariano": false
   }
 ]
 ```
 
-### GET `/api/receitas/{id}/`: detalhar
+#### GET `/api/receitas/{id}/`: detalhar
 
 **Requisição**
 ```bash
@@ -275,14 +376,20 @@ curl http://127.0.0.1:8000/api/receitas/1/
 ```json
 {
   "id": 1,
+  "autor": 1,
+  "categoria": 1,
   "titulo": "Bolo de cenoura",
-  "ingredientes": "cenoura, ovos, farinha",
+  "ingredientes": [
+    {"ingrediente": 1, "quantidade": "300.00", "unidade": "GRAMA"},
+    {"ingrediente": 2, "quantidade": "3.00", "unidade": "UNIDADE"},
+    {"ingrediente": 3, "quantidade": "250.00", "unidade": "GRAMA"}
+  ],
   "modo_preparo": "Bata e asse.",
   "tempo_preparo_min": 60,
   "porcoes": 8,
   "dificuldade": "FACIL",
   "curtidas": 0,
-  "criado_em": "2026-12-04T09:51:43.469974-03:00",
+  "criado_em": "2026-12-14T20:41:12.514233-03:00",
   "eh_vegetariano": false
 }
 ```
@@ -293,21 +400,41 @@ curl http://127.0.0.1:8000/api/receitas/1/
 ```bash
 curl -X PUT http://127.0.0.1:8000/api/receitas/1/ \
   -H "Content-Type: application/json" \
-  -d '{"titulo": "Bolo de cenoura com cobertura", "ingredientes": "cenoura, ovos, farinha, chocolate", "modo_preparo": "Bata, asse e cubra.", "tempo_preparo_min": 70, "porcoes": 10, "dificuldade": "MEDIA", "eh_vegetariano": true}'
+  -d '{
+    "titulo": "Bolo de cenoura com cobertura",
+    "autor": 1,
+    "categoria": 1,
+    "ingredientes": [
+      {"ingrediente": 1, "quantidade": 350, "unidade": "GRAMA"},
+      {"ingrediente": 2, "quantidade": 4, "unidade": "UNIDADE"},
+      {"ingrediente": 3, "quantidade": 250, "unidade": "GRAMA"}
+    ],
+    "modo_preparo": "Bata, asse e cubra.",
+    "tempo_preparo_min": 70,
+    "porcoes": 10,
+    "dificuldade": "MEDIA",
+    "eh_vegetariano": true
+  }'
 ```
 
 **Resposta (200 OK)**
 ```json
 {
   "id": 1,
+  "autor": 1,
+  "categoria": 1,
   "titulo": "Bolo de cenoura com cobertura",
-  "ingredientes": "cenoura, ovos, farinha, chocolate",
+  "ingredientes": [
+    {"ingrediente": 1, "quantidade": "350.00", "unidade": "GRAMA"},
+    {"ingrediente": 2, "quantidade": "4.00", "unidade": "UNIDADE"},
+    {"ingrediente": 3, "quantidade": "250.00", "unidade": "GRAMA"}
+  ],
   "modo_preparo": "Bata, asse e cubra.",
   "tempo_preparo_min": 70,
   "porcoes": 10,
   "dificuldade": "MEDIA",
   "curtidas": 0,
-  "criado_em": "2026-12-04T09:51:43.469974-03:00",
+  "criado_em": "2026-12-14T20:41:12.514233-03:00",
   "eh_vegetariano": true
 }
 ```
@@ -325,14 +452,20 @@ curl -X PATCH http://127.0.0.1:8000/api/receitas/1/ \
 ```json
 {
   "id": 1,
+  "autor": 1,
+  "categoria": 1,
   "titulo": "Bolo de cenoura com cobertura",
-  "ingredientes": "cenoura, ovos, farinha, chocolate",
+  "ingredientes": [
+    {"ingrediente": 1, "quantidade": "350.00", "unidade": "GRAMA"},
+    {"ingrediente": 2, "quantidade": "4.00", "unidade": "UNIDADE"},
+    {"ingrediente": 3, "quantidade": "250.00", "unidade": "GRAMA"}
+  ],
   "modo_preparo": "Bata, asse e cubra.",
   "tempo_preparo_min": 70,
   "porcoes": 12,
   "dificuldade": "MEDIA",
   "curtidas": 0,
-  "criado_em": "2026-12-04T09:51:43.469974-03:00",
+  "criado_em": "2026-12-14T20:41:12.514233-03:00",
   "eh_vegetariano": true
 }
 ```
@@ -397,6 +530,38 @@ curl -X POST http://127.0.0.1:8000/api/receitas/ \
 {
   "tempo_preparo_min": ["O tempo de preparo deve ser maior que zero."],
   "porcoes": ["A quantidade de porções deve estar entre 1 e 50."]
+}
+```
+
+### 400: chave estrangeira inexistente (POST, PUT e PATCH)
+
+**Requisição**
+```bash
+curl -X POST http://127.0.0.1:8000/api/receitas/ \
+  -H "Content-Type: application/json" \
+  -d '{"titulo": "Teste", "categoria": 99, "ingredientes": [], "modo_preparo": "x", "tempo_preparo_min": 10, "porcoes": 2}'
+```
+
+**Resposta (400 Bad Request)**
+```json
+{
+  "categoria": ["Pk inválido \"99\" - objeto não existe."]
+}
+```
+
+### 400: ingrediente repetido na mesma receita
+
+**Requisição**
+```bash
+curl -X POST http://127.0.0.1:8000/api/receitas/ \
+  -H "Content-Type: application/json" \
+  -d '{"titulo": "Teste", "ingredientes": [{"ingrediente": 1, "quantidade": 100, "unidade": "GRAMA"}, {"ingrediente": 1, "quantidade": 50, "unidade": "GRAMA"}], "modo_preparo": "x", "tempo_preparo_min": 10, "porcoes": 2}'
+```
+
+**Resposta (400 Bad Request)**
+```json
+{
+  "ingredientes": ["Não é permitido repetir ingredientes na mesma receita."]
 }
 ```
 
