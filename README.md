@@ -1,12 +1,12 @@
 # Livro de Receitas - Grupo 33
 
-Um grupo de entusiastas gastronômicos estavam a procura de um meio organizado e eficiente para compartilhar receitas culinárias, então contrataram desenvolvedores para criar um sistema que atendesse esta demanda. **Receitas-Hub** é uma API que soluciona esta situação ao possibilitar cadastrar, consultar, editar e remover receitas, assim como filtrá-las por dificuldade e tempo de preparo, e "curtir" as receitas favoritas. Cada receita guarda ingredientes, modo de preparo, porções e se é vegetariana.
+Um grupo de entusiastas gastronômicos estavam a procura de um meio organizado e eficiente para compartilhar receitas culinárias, então contrataram desenvolvedores para criar um sistema que atendesse esta demanda. **Receitas-Hub** é uma API que soluciona esta situação ao possibilitar cadastrar, consultar, editar e remover receitas, assim como filtrá-las por dificuldade e tempo de preparo, e "curtir" as receitas favoritas. Cada receita pertence a um autor e a uma categoria, e guarda os ingredientes cadastrados (com quantidade e unidade em cada receita), modo de preparo, porções e se é vegetariana.
 
 ## Requisitos e instalação
 
 - `Python 3.14+`
 - `Git`
-- `Docker`
+- `Docker` com Docker Compose
 
 Para instalar Receitas-Hub, execute:
 
@@ -43,8 +43,13 @@ altere .env com base no .env.example e crie seu usuário e senha pro banco MYSQL
 ### Execução
 python manage.py runserver
 
-A API ficará disponível em `http://127.0.0.1:8000/api/receitas/`.
+A API ficará disponível em `http://127.0.0.1:8000/api/receitas/` e o admin em `http://127.0.0.1:8000/admin/`.
 Para parar o servidor, pressione `Ctrl+C`.
+
+### Observações sobre versões
+
+- **MySQL 8.4:** o `docker-compose.yml` usa `mysql:8.4` (e não 8.0) porque o Django 6.1 exige MySQL 8.4 ou superior; com o 8.0 o `runserver` e o `migrate` falham com `MySQL 8.4 or later is required`.
+
 
 ## Diagrama ER
 
@@ -130,8 +135,8 @@ Ordenação: `receita`, `ingrediente`.
 |---|---|---|---|---|
 | Receita → Autor | 1:N | `PROTECT` | `receitas` | Não apagar um autor que tem receitas publicadas. A API devolve 409. |
 | Receita → Categoria | 1:N | `PROTECT` | `receitas` | Não deixar receitas sem categoria por acidente. A API devolve 409. |
-| Ingrediente_Receita → Receita | 1:N | `CASCADE` | padrão (`ingrediente_receita_set`) | Os itens só existem dentro da receita. Ao apagá-la, a lista de ingredientes some junto. |
-| Ingrediente_Receita → Ingrediente | 1:N | `PROTECT` | padrão (`ingrediente_receita_set`) | Um ingrediente usado em alguma receita não pode ser apagado. A API devolve 409. |
+| Ingrediente_Receita → Receita | 1:N | `CASCADE` | `itens` | Os itens só existem dentro da receita. Ao apagá-la, a lista de ingredientes some junto. |
+| Ingrediente_Receita → Ingrediente | 1:N | `PROTECT` | `usos` | Um ingrediente usado em alguma receita não pode ser apagado. A API devolve 409. |
 | Receita ↔ Ingrediente | N:N | (via tabela acima) | `receitas` | A tabela intermediária guarda `quantidade` e `unidade`, que pertencem à relação e não a um dos lados. |
 
 ## Endpoints
@@ -147,7 +152,7 @@ Ordenação: `receita`, `ingrediente`.
 | PATCH  | `/api/receitas/{id}/`        | Atualiza parcialmente (se enviar `ingredientes`, a lista é substituída por inteiro) | 200, 400, 404 |
 | DELETE | `/api/receitas/{id}/`        | Remove a receita e os itens de ingredientes dela                          | 204, 404           |
 | POST   | `/api/receitas/{id}/curtir/` | Soma 1 em `curtidas` (não aceita corpo na requisição)                     | 200, 400, 404      |
-| GET    | `/api/receitas/resumo/`      | Resumo com totais de receitas, curtidas e receitas por dificuldade        | 200                |
+| GET    | `/api/receitas/resumo/`      | Resumo com totais de receitas, curtidas, receitas por dificuldade e por categoria        | 200                |
 
 
 ### Categorias
@@ -366,6 +371,17 @@ curl "http://127.0.0.1:8000/api/receitas/?dificuldade=facil&tempo_max=60"
 ]
 ```
 
+#### GET `/api/receitas/?categoria=1`: listar por categoria
+
+Também aceita `?autor={id}` e `?ingrediente={id}`, que podem ser combinados com `dificuldade` e `tempo_max`.
+
+**Requisição**
+```bash
+curl "http://127.0.0.1:8000/api/receitas/?categoria=1"
+```
+
+**Resposta (200 OK):** lista apenas as receitas da categoria 1, no mesmo formato da listagem acima.
+
 #### GET `/api/receitas/{id}/`: detalhar
 
 **Requisição**
@@ -502,7 +518,10 @@ curl http://127.0.0.1:8000/api/receitas/resumo/
   "total_curtidas": 1,
   "receitas_faceis": 0,
   "receitas_medias": 1,
-  "receitas_dificeis": 0
+  "receitas_dificeis": 0,
+  "receitas_por_categoria": [
+    {"id": 1, "nome": "Sobremesas", "total": 1}
+  ]
 }
 ```
 
@@ -523,7 +542,7 @@ curl -X DELETE http://127.0.0.1:8000/api/receitas/1/
 ```bash
 curl -X POST http://127.0.0.1:8000/api/receitas/ \
   -H "Content-Type: application/json" \
-  -d '{"titulo": "Teste", "ingredientes": "x", "modo_preparo": "x", "tempo_preparo_min": 0, "porcoes": 100}'
+  -d '{"autor": 1, "categoria": 1, "titulo": "Teste", "ingredientes": [{"ingrediente": 1, "quantidade": 100, "unidade": "GRAMA"}], "modo_preparo": "x", "tempo_preparo_min": 0, "porcoes": 100}'
 ```
 
 **Resposta (400 Bad Request)**
@@ -540,7 +559,7 @@ curl -X POST http://127.0.0.1:8000/api/receitas/ \
 ```bash
 curl -X POST http://127.0.0.1:8000/api/receitas/ \
   -H "Content-Type: application/json" \
-  -d '{"titulo": "Teste", "categoria": 99, "ingredientes": [], "modo_preparo": "x", "tempo_preparo_min": 10, "porcoes": 2}'
+  -d '{"autor": 1, "categoria": 99, "titulo": "Teste", "ingredientes": [{"ingrediente": 1, "quantidade": 100, "unidade": "GRAMA"}], "modo_preparo": "x", "tempo_preparo_min": 10, "porcoes": 2}'
 ```
 
 **Resposta (400 Bad Request)**
@@ -550,13 +569,31 @@ curl -X POST http://127.0.0.1:8000/api/receitas/ \
 }
 ```
 
+O mesmo vale para `autor` e para o `ingrediente` dentro de `ingredientes`.
+
+### 400: categoria ou autor não informados
+
+**Requisição**
+```bash
+curl -X POST http://127.0.0.1:8000/api/receitas/ \
+  -H "Content-Type: application/json" \
+  -d '{"autor": 1, "titulo": "Teste", "ingredientes": [{"ingrediente": 1, "quantidade": 100, "unidade": "GRAMA"}], "modo_preparo": "x", "tempo_preparo_min": 10, "porcoes": 2}'
+```
+
+**Resposta (400 Bad Request)**
+```json
+{
+  "categoria": ["Este campo é obrigatório."]
+}
+```
+
 ### 400: ingrediente repetido na mesma receita
 
 **Requisição**
 ```bash
 curl -X POST http://127.0.0.1:8000/api/receitas/ \
   -H "Content-Type: application/json" \
-  -d '{"titulo": "Teste", "ingredientes": [{"ingrediente": 1, "quantidade": 100, "unidade": "GRAMA"}, {"ingrediente": 1, "quantidade": 50, "unidade": "GRAMA"}], "modo_preparo": "x", "tempo_preparo_min": 10, "porcoes": 2}'
+  -d '{"autor": 1, "categoria": 1, "titulo": "Teste", "ingredientes": [{"ingrediente": 1, "quantidade": 100, "unidade": "GRAMA"}, {"ingrediente": 1, "quantidade": 50, "unidade": "GRAMA"}], "modo_preparo": "x", "tempo_preparo_min": 10, "porcoes": 2}'
 ```
 
 **Resposta (400 Bad Request)**
@@ -574,6 +611,15 @@ curl -X POST http://127.0.0.1:8000/api/receitas/ \
 ```json
 {
   "dificuldade": "Informe facil, media ou dificil."
+}
+```
+
+**Requisição:** `GET /api/receitas/?categoria=abc`
+
+**Resposta (400 Bad Request)**
+```json
+{
+  "categoria": "Informe um ID inteiro."
 }
 ```
 
@@ -614,6 +660,24 @@ curl -X POST http://127.0.0.1:8000/api/receitas/1/curtir/ \
 ```
 
 
+### 409: apagar registro em uso (categoria, autor ou ingrediente)
+
+As três relações usam `on_delete=PROTECT`. Se a categoria, o autor ou o ingrediente estiver vinculado a alguma receita, a API recusa a exclusão em vez de devolver erro 500.
+
+**Requisição**
+```bash
+curl -X DELETE http://127.0.0.1:8000/api/categorias/1/
+```
+
+**Resposta (409 Conflict)**
+```json
+{
+  "detail": "Não é possível excluir este registro, pois ele está vinculado a uma receita."
+}
+```
+
+A mesma resposta vale para `DELETE /api/autores/{id}/` e `DELETE /api/ingredientes/{id}/`.
+
 ## Coleção de Testes - Receita
 ### Teste do verbo GET /api/receitas/
 ![teste_get](testes/teste_get.jpeg)
@@ -621,19 +685,19 @@ curl -X POST http://127.0.0.1:8000/api/receitas/1/curtir/ \
 ### Teste do verbo POST /api/receitas/
 ![teste_post](testes/teste_post.jpeg)
 
-### Teste do verbo GET /api/receitas/<id>/
+### Teste do verbo GET /api/receitas/&lt;id&gt;/
 ![teste_get_id](testes/teste_get_id.jpeg)
 
-### Teste do verbo PUT /api/receitas/<id>/
+### Teste do verbo PUT /api/receitas/&lt;id&gt;/
 ![teste_put](testes/teste_put.jpeg)
 
-### Teste do verbo PATCH /api/receitas/<id>/
+### Teste do verbo PATCH /api/receitas/&lt;id&gt;/
 ![teste_patch](testes/teste_patch.jpeg)
 
-### Teste do verbo DELETE /api/receitas/<id>/
+### Teste do verbo DELETE /api/receitas/&lt;id&gt;/
 ![teste_delete](testes/teste_delete.jpeg)
 
-### Teste do verbo POST /api/receitas/<id>/curtir/
+### Teste do verbo POST /api/receitas/&lt;id&gt;/curtir/
 ![teste_post_curtir](testes/teste_post_curtir.jpeg)
 
 ## Coleção de Testes - Autor
@@ -643,16 +707,16 @@ curl -X POST http://127.0.0.1:8000/api/receitas/1/curtir/ \
 ### Teste do verbo POST /api/autores/
 ![teste_post](testes-autor/teste_post_autor.jpeg)
 
-### Teste do verbo GET /api/autores/<id>/
+### Teste do verbo GET /api/autores/&lt;id&gt;/
 ![teste_get_id](testes-autor/teste_get_id_autor.jpeg)
 
-### Teste do verbo PUT /api/autores/<id>/
+### Teste do verbo PUT /api/autores/&lt;id&gt;/
 ![teste_put](testes-autor/teste_put_autor.jpeg)
 
-### Teste do verbo PATCH /api/autores/<id>/
+### Teste do verbo PATCH /api/autores/&lt;id&gt;/
 ![teste_patch](testes-autor/teste_patch_autor.jpeg)
 
-### Teste do verbo DELETE /api/autores/<id>/
+### Teste do verbo DELETE /api/autores/&lt;id&gt;/
 ![teste_delete](testes-autor/teste_delete_autor.jpeg)
 
 ## Coleção de Testes - Categoria
@@ -662,16 +726,16 @@ curl -X POST http://127.0.0.1:8000/api/receitas/1/curtir/ \
 ### Teste do verbo POST /api/categorias/
 ![teste_post](testes-categoria/teste_post_categoria.jpeg)
 
-### Teste do verbo GET /api/categorias/<id>/
+### Teste do verbo GET /api/categorias/&lt;id&gt;/
 ![teste_get_id](testes-categoria/teste_get_id_categoria.jpeg)
 
-### Teste do verbo PUT /api/categorias/<id>/
+### Teste do verbo PUT /api/categorias/&lt;id&gt;/
 ![teste_put](testes-categoria/teste_put_categoria.jpeg)
 
-### Teste do verbo PATCH /api/categorias/<id>/
+### Teste do verbo PATCH /api/categorias/&lt;id&gt;/
 ![teste_patch](testes-categoria/teste_patch_categoria.jpeg)
 
-### Teste do verbo DELETE /api/categorias/<id>/
+### Teste do verbo DELETE /api/categorias/&lt;id&gt;/
 ![teste_delete](testes-categoria/teste_delete_categoria.jpeg)
 
 ## Coleção de Testes - Ingrediente
@@ -681,16 +745,16 @@ curl -X POST http://127.0.0.1:8000/api/receitas/1/curtir/ \
 ### Teste do verbo POST /api/ingredientes/
 ![teste_post](testes-ingredientes/teste_post_ingrediente.jpeg)
 
-### Teste do verbo GET /api/ingredientes/<id>/
+### Teste do verbo GET /api/ingredientes/&lt;id&gt;/
 ![teste_get_id](testes-ingredientes/teste_get_id_ingrediente.jpeg)
 
-### Teste do verbo PUT /api/ingredientes/<id>/
+### Teste do verbo PUT /api/ingredientes/&lt;id&gt;/
 ![teste_put](testes-ingredientes/teste_put_ingredientes.jpeg)
 
-### Teste do verbo PATCH /api/ingredientes/<id>/
+### Teste do verbo PATCH /api/ingredientes/&lt;id&gt;/
 ![teste_patch](testes-ingredientes/teste_patch_ingredientes.jpeg)
 
-### Teste do verbo DELETE /api/ingredientes/<id>/
+### Teste do verbo DELETE /api/ingredientes/&lt;id&gt;/
 ![teste_delete](testes-ingredientes/teste_delete_ingrediente.jpeg)
 
 

@@ -4,7 +4,7 @@ from rest_framework import viewsets
 from rest_framework.exceptions import ValidationError
 from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
-from django.db.models import F
+from django.db.models import Count, F, Sum
 from .models import Receita
 from .models.autor import Autor
 from .models.categoria import Categoria
@@ -19,7 +19,9 @@ from .serializers import (
 
 # É responsável pelas operações de CRUD das receitas
 class ReceitaViewSet(viewsets.ModelViewSet):
-    queryset = Receita.objects.all()
+    queryset = Receita.objects.select_related(
+        'autor', 'categoria'
+    ).prefetch_related('itens')
     serializer_class = ReceitaSerializer
 
     # Filtra as receitas por dificuldade e tempo de preparo
@@ -128,12 +130,20 @@ class ReceitaViewSet(viewsets.ModelViewSet):
 def resumo_receitas(request):
     receitas = Receita.objects.all()
 
+    # Total de receitas por categoria (agregação no banco)
+    por_categoria = Categoria.objects.annotate(
+        total=Count('receitas')
+    ).values('id', 'nome', 'total')
+
     return Response({
         'total_receitas': receitas.count(),
-        'total_curtidas': sum(r.curtidas for r in receitas),
+        'total_curtidas': receitas.aggregate(
+            total=Sum('curtidas')
+        )['total'] or 0,
         'receitas_faceis': receitas.filter(dificuldade='FACIL').count(),
         'receitas_medias': receitas.filter(dificuldade='MEDIA').count(),
-        'receitas_dificeis': receitas.filter(dificuldade='DIFICIL').count()
+        'receitas_dificeis': receitas.filter(dificuldade='DIFICIL').count(),
+        'receitas_por_categoria': list(por_categoria)
     })
 
 # Vai impedir a exclusão de registros vinculados a receitas

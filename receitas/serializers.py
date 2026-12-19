@@ -20,8 +20,9 @@ class IngredienteReceitaSerializer(serializers.ModelSerializer):
 class ReceitaSerializer(serializers.ModelSerializer):
 
     ingredientes = IngredienteReceitaSerializer(
-        source='ingrediente_receita_set',
-        many=True
+        source='itens',
+        many=True,
+        allow_empty=False
     )
 
     # Aqui foi definido o model e os campos que estão sendo utilizados pela API
@@ -83,7 +84,7 @@ class ReceitaSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def create(self, validated_data):
         ingredientes = validated_data.pop(
-            'ingrediente_receita_set'
+            'itens'
         )
 
         receita = Receita.objects.create(**validated_data)
@@ -100,7 +101,7 @@ class ReceitaSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def update(self, instance, validated_data):
         ingredientes = validated_data.pop(
-            'ingrediente_receita_set', None
+            'itens', None
         )
 
         instance = super().update(instance, validated_data)

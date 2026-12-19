@@ -5,11 +5,17 @@ from .models.categoria import Categoria
 from .models.ingrediente import Ingrediente
 from .models.ingrediente_receita import Ingrediente_Receita
 
+class IngredienteReceitaInline(admin.TabularInline):
+    model = Ingrediente_Receita
+    extra = 1
+
+
 @admin.register(Receita)
 class ReceitaAdmin(admin.ModelAdmin):
-    list_display = "titulo", "dificuldade", "curtidas"
-    list_filter = "titulo", "dificuldade", "curtidas"
+    list_display = "titulo", "autor", "categoria", "dificuldade", "curtidas"
+    list_filter = "categoria", "autor", "dificuldade", "eh_vegetariano"
     search_fields = "titulo",
+    inlines = [IngredienteReceitaInline]
 
 @admin.register(Autor)
 class AutorAdmin(admin.ModelAdmin):

@@ -6,8 +6,8 @@ from django.core.validators import MinValueValidator
 from decimal import Decimal
 
 class Ingrediente_Receita(models.Model):
-    receita = models.ForeignKey(Receita, on_delete=models.CASCADE)
-    ingrediente = models.ForeignKey(Ingrediente, on_delete=models.PROTECT)
+    receita = models.ForeignKey(Receita, on_delete=models.CASCADE, related_name="itens")
+    ingrediente = models.ForeignKey(Ingrediente, on_delete=models.PROTECT, related_name="usos")
     quantidade = models.DecimalField(
         max_digits=8, 
         decimal_places=2,
